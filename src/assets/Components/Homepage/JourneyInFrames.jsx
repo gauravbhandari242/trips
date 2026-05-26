@@ -1,29 +1,56 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation } from "swiper/modules";
 import { HiOutlineLocationMarker, HiChevronLeft, HiChevronRight } from "react-icons/hi";
 
-// Import Swiper styles
+// Import Swiper core styles
 import "swiper/css";
 import "swiper/css/navigation";
 
 const frames = [
   { id: 1, location: "Vietnam", img: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800" },
   { id: 2, location: "Dubai", img: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800" },
-  { id: 3, location: "Bhutan", img: "https://images.unsplash.com/photo-1578516122847-792037ef460d?auto=format&fit=crop&w=800" },
+  { id: 3, location: "Rajasthan", img: "https://images.unsplash.com/photo-1548252619-9b57a021a48d?auto=format&fit=crop&w=800" }, 
   { id: 4, location: "Kerala", img: "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800" },
   { id: 5, location: "Bali", img: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800" },
-  { id: 6, location: "Thailand", img: "https://images.unsplash.com/photo-1528181304800-2f140819ad9c?auto=format&fit=crop&w=800" },
-  { id: 7, location: "Maldives", img: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=800" },
+  { id: 6, location: "Thailand", img: "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=800" }, 
+  { id: 7, location: "Goa", img: "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?auto=format&fit=crop&w=800" },
 ];
 
 const JourneyInFrames = () => {
-  const prevRef = useRef(null);
-  const nextRef = useRef(null);
-  const [init, setInit] = useState(false);
+  const navigate = useNavigate();
+  const swiperRef = useRef(null);
+
+  const handleCardClick = (location) => {
+    // 1. Force screen window to top instantly before loading new view route
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+
+    const target = location.toLowerCase();
+    
+    // 2. Strict exact routing matches
+    if (target.includes("vietnam")) {
+      navigate("/destinations/vietnam");
+    } else if (target.includes("dubai")) {
+      navigate("/destinations/dubai");
+    } else if (target.includes("rajasthan")) {
+      navigate("/destinations/rajasthan");
+    } else if (target.includes("kerala")) {
+      navigate("/destinations/kerala");
+    } else if (target.includes("bali")) {
+      navigate("/destinations/bali");
+    } else if (target.includes("thailand")) {
+      navigate("/destinations/thailand");
+    } else if (target.includes("goa")) {
+      navigate("/destinations/goa");
+    } else {
+      // General dynamic query route search handle fallback
+      navigate(`/tripsPage?search=${encodeURIComponent(location)}`);
+    }
+  };
 
   return (
-    <div className="bg-white  px-4 md:px-10 lg:px-20 overflow-hidden">
+    <div className="bg-white px-4 md:px-10 lg:px-20 overflow-hidden py-12">
       {/* Section Header */}
       <div className="text-center mb-12">
         <h2 className="text-2xl md:text-3xl font-extrabold text-[#1a365d] tracking-tight uppercase">
@@ -35,17 +62,12 @@ const JourneyInFrames = () => {
       {/* Main Slider Wrapper */}
       <div className="relative max-w-7xl mx-auto group">
         <Swiper
-          key={init ? "initialized" : "initializing"} // Force re-render to attach refs
           modules={[Navigation]}
-          onInit={(swiper) => {
-            swiper.params.navigation.prevEl = prevRef.current;
-            swiper.params.navigation.nextEl = nextRef.current;
-            swiper.navigation.init();
-            swiper.navigation.update();
-            setInit(true);
+          onBeforeInit={(swiper) => {
+            swiperRef.current = swiper;
           }}
           spaceBetween={20}
-          slidesPerView={1} // Mobile default
+          slidesPerView={1} 
           slidesPerGroup={1}
           breakpoints={{
             640: { 
@@ -53,20 +75,26 @@ const JourneyInFrames = () => {
                 slidesPerGroup: 2 
             },
             1024: { 
-                slidesPerView: 4, // 4 cards shown in front
-                slidesPerGroup: 4, // Move 4 cards at a time on click
-                allowTouchMove: false // Optional: Disable dragging so users MUST use buttons
+                slidesPerView: 4, 
+                slidesPerGroup: 4, 
+                allowTouchMove: false 
             },
           }}
           className="relative"
         >
           {frames.map((frame) => (
-            <SwiperSlide key={frame.id} className="pb-4">
-              <div className="relative h-[400px] md:h-[480px] w-full overflow-hidden transition-all duration-700 rounded-2xl shadow-xl group/card hover:shadow-2xl">
+            <SwiperSlide key={frame.id} className="pb-2">
+              <div 
+                onClick={() => handleCardClick(frame.location)}
+                className="relative h-[400px] md:h-[480px] w-full overflow-hidden transition-all duration-700 rounded-2xl shadow-xl group/card hover:shadow-2xl cursor-pointer"
+              >
                 <img
                   src={frame.img}
                   alt={frame.location}
                   className="w-full h-full object-cover group-hover/card:scale-110 transition-transform duration-700"
+                  onError={(e) => {
+                    e.target.src = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=800";
+                  }}
                 />
                 
                 {/* Overlay Gradient */}
@@ -82,17 +110,19 @@ const JourneyInFrames = () => {
           ))}
         </Swiper>
 
-        {/* Navigation Buttons */}
+        {/* Navigation Buttons Controls */}
         <button 
-          ref={prevRef}
-          className="absolute -left-2 md:-left-8 top-1/2 -translate-y-1/2 z-50 w-10 h-10 bg-[#00bcd4] text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-gray-50 transition-all border border-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"
+          onClick={() => swiperRef.current?.slidePrev()}
+          className="absolute -left-2 md:-left-8 top-1/2 -translate-y-1/2 z-50 w-10 h-10 bg-[#00bcd4] text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-[#0097a7] transition-all border border-gray-100"
+          type="button"
         >
           <HiChevronLeft size={28} />
         </button>
 
         <button 
-          ref={nextRef}
-          className="absolute -right-2 md:-right-8 top-1/2 -translate-y-1/2 z-50 w-10  h-10 bg-[#00bcd4] text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-[#0097a7] transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+          onClick={() => swiperRef.current?.slideNext()}
+          className="absolute -right-2 md:-right-8 top-1/2 -translate-y-1/2 z-50 w-10 h-10 bg-[#00bcd4] text-white rounded-full flex items-center justify-center shadow-2xl hover:bg-[#0097a7] transition-all border border-gray-100"
+          type="button"
         >
           <HiChevronRight size={28} />
         </button>

@@ -284,81 +284,61 @@ export default function Upcoming() {
   return (
     <div className="bg-gray-50 min-h-screen pb-20 overflow-x-hidden">
 
-      {/* HERO */}
-      <section className="relative min-h-[80vh] flex items-center justify-center overflow-hidden py-10">
+      {/* HERO SECTION */}
+<section className="relative h-[40vh] md:h-[60vh] flex items-center justify-center overflow-hidden bg-black">
+  <video
+    autoPlay
+    muted
+    loop
+    playsInline
+    className="absolute inset-0 w-full h-full object-cover"
+  >
+    <source src="/istockphoto-1130418629-640_adpp_is.mp4" type="video/mp4" />
+  </video>
 
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
-        >
-          <source
-            src="/istockphoto-1130418629-640_adpp_is.mp4"
-            type="video/mp4"
-          />
-        </video>
+  <div className="absolute inset-0 bg-black/60"></div>
 
-        <div className="absolute inset-0 bg-black/60"></div>
+  <div className="relative z-10 text-center text-white px-4 md:px-6 max-w-4xl mx-auto">
+    {/* Badge */}
+    <div className="inline-flex items-center gap-2 px-4 py-1.5 md:px-6 md:py-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md mb-4 ">
+      <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+      <p className="text-[9px] md:text-[10px] uppercase tracking-[0.2em] md:tracking-[0.35em] font-black text-cyan-300">
+        Upcoming WanderOn Experiences
+      </p>
+    </div>
 
-        <div className="relative z-10 text-center text-white px-6 max-w-6xl mx-auto">
+    {/* Heading - Responsive scaling */}
+    <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-6xl font-black uppercase leading-[0.9] tracking-tight mb-4 md:mb-6">
+      Discover Your
+      <br />
+      <span className="text-cyan-400 italic">Next Adventure</span>
+    </h1>
 
-          <div className="inline-flex items-center gap-2 px-6 py-2 rounded-full border border-white/20 bg-white/10 backdrop-blur-md mb-5">
+    {/* Subtitle */}
+    <p className="px-2 text-xs sm:text-sm md:text-lg text-white/70 leading-relaxed max-w-xl mx-auto">
+      Curated expeditions, luxury escapes, backpacking journeys, and unforgettable experiences.
+    </p>
+  </div>
+</section>
 
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-
-            <p className="text-[10px] uppercase tracking-[0.35em] font-black text-cyan-300">
-              Upcoming WanderOn Experiences
-            </p>
-          </div>
-
-          <h1 className="text-5xl sm:text-6xl md:text-8xl font-black uppercase leading-[0.9] tracking-tight mb-6">
-
-            Discover Your
-            <br />
-
-            <span className="text-cyan-400 italic">
-              Next Adventure
-            </span>
-          </h1>
-
-          <p className="max-w-2xl mx-auto text-sm md:text-lg text-white/70 leading-relaxed mb-10">
-
-            Curated expeditions, luxury escapes,
-            backpacking journeys, and unforgettable
-            experiences.
-          </p>
-        </div>
-      </section>
-
-      {/* TABS */}
-      <div className="max-w-7xl mx-auto px-4 -mt-10 relative z-30">
-
-        <div className="bg-white rounded-3xl shadow-2xl p-3 flex flex-wrap justify-center gap-3 border border-gray-100">
-
-          {[
-            "All Trips",
-            "India",
-            "International",
-          ].map((tab) => (
-            <button
-              key={tab}
-              onClick={() =>
-                setActiveTab(tab)
-              }
-              className={`px-5 py-3 rounded-2xl text-[10px] md:text-sm font-black uppercase tracking-wider transition-all ${
-                activeTab === tab
-                  ? "bg-cyan-500 text-white"
-                  : "text-gray-500 bg-gray-50"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-      </div>
-
+{/* TABS SECTION */}
+<div className="max-w-7xl mx-auto px-4 -mt-8 md:-mt-10 relative z-30">
+  <div className="bg-white rounded-2xl md:rounded-3xl shadow-xl md:shadow-2xl p-2 md:p-3 flex flex-row justify-center gap-1 md:gap-3 border border-gray-100 max-w-2xl mx-auto">
+    {["All Trips", "India", "International"].map((tab) => (
+      <button
+        key={tab}
+        onClick={() => setActiveTab(tab)}
+        className={`flex-1 md:flex-none px-3 py-3 md:px-6 md:py-3 rounded-xl md:rounded-2xl text-[10px] sm:text-xs md:text-sm font-black uppercase tracking-wider transition-all duration-300 ${
+          activeTab === tab
+            ? "bg-cyan-500 text-white shadow-lg"
+            : "text-gray-500 hover:bg-gray-100"
+        }`}
+      >
+        {tab}
+      </button>
+    ))}
+  </div>
+</div>
       {/* CARDS */}
       <div className="max-w-7xl mx-auto px-6 mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
 

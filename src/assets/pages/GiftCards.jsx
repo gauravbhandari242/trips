@@ -81,7 +81,7 @@ const GiftCardsPage = () => {
     <div className="bg-white min-h-screen font-sans text-slate-900 overflow-x-hidden">
 
       {/* HERO SECTION */}
-      <section className="relative h-[75vh] md:h-[60vh] flex items-center justify-center overflow-hidden">
+      <section className="relative h-[50vh] flex items-center justify-center overflow-hidden">
 
         {/* VIDEO */}
         <video
@@ -103,24 +103,24 @@ const GiftCardsPage = () => {
         {/* CONTENT */}
         <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
 
-          <p className="text-cyan-400 uppercase tracking-[0.3em] text-xs font-black mb-5">
+          <p className="text-cyan-400 uppercase tracking-[0.3em] text-xs font-black mb-3 md:mb-5">
             Travel Gift Cards
           </p>
 
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-black text-white leading-none uppercase">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white leading-none uppercase">
             Gift
             <span className="block text-cyan-400">
               Memories
             </span>
           </h1>
 
-          <p className="mt-6 text-white/80 text-sm md:text-lg leading-relaxed max-w-2xl mx-auto">
+          <p className="mt-4 text-white/80 text-xs md:text-base leading-relaxed max-w-xl mx-auto">
             Surprise your loved ones with unforgettable
             travel experiences, luxury escapes, and
             adventure-filled journeys.
           </p>
 
-          <button className="mt-8 bg-cyan-500 hover:bg-cyan-400 text-white px-8 py-4 rounded-2xl font-black uppercase tracking-wider transition-all duration-300 hover:scale-105 shadow-2xl">
+          <button className="mt-6 bg-cyan-500 hover:bg-cyan-400 text-white px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition-all duration-300 hover:scale-105 shadow-2xl">
             Buy Gift Card
           </button>
         </div>
@@ -153,7 +153,7 @@ const GiftCardsPage = () => {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto mt-10 md:mt-16 px-4 md:px-6">
+      <main className="max-w-6xl mx-auto mt-10 md:mt-16 px-4 md:px-6">
 
         {/* GIFT CARDS */}
         {activeTab === "Gift Cards" && (
@@ -170,15 +170,16 @@ const GiftCardsPage = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+            {/* Set explicitly to 2 columns on mobile view, shifting to 3 columns on desktop md: break point */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-8 md:gap-10">
 
               {categories.map((item, idx) => (
                 <div
                   key={idx}
-                  className="group cursor-pointer"
+                  className="group cursor-pointer text-center"
                 >
 
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[2.5rem] border-[10px] border-white shadow-xl group-hover:shadow-2xl transition-all duration-500">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] sm:rounded-[2.5rem] border-4 sm:border-[10px] border-white shadow-md sm:shadow-xl group-hover:shadow-2xl transition-all duration-500">
 
                     <img
                       src={item.img}
@@ -186,16 +187,16 @@ const GiftCardsPage = () => {
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex flex-col items-center justify-start pt-10 p-6 text-center">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col items-center justify-start pt-6 sm:pt-10 p-3 sm:p-6 text-center">
 
-                      <h3 className="text-white text-2xl md:text-3xl font-black uppercase leading-tight tracking-tight">
+                      <h3 className="text-white text-xs sm:text-xl md:text-2xl font-black uppercase leading-tight tracking-tight line-clamp-2">
                         {item.label}
                       </h3>
 
                     </div>
                   </div>
 
-                  <p className="mt-6 text-lg md:text-xl font-black text-center text-slate-800 group-hover:text-cyan-500 transition-colors">
+                  <p className="mt-3 sm:mt-6 text-xs sm:text-base md:text-lg font-black text-slate-800 group-hover:text-cyan-500 transition-colors line-clamp-1">
                     {item.title}
                   </p>
                 </div>

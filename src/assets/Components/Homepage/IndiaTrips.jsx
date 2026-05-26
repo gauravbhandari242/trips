@@ -9,12 +9,12 @@ import "swiper/css/navigation";
 import { Pagination, Navigation } from "swiper/modules";
 
 const romanticEscapes = [
-  { name: "Bali", price: "Rs. 42,999/-", image: "OIP.webp" },
-  { name: "Maldives", price: "Rs. 60,599/-", image: "ppp.jpg" },
-  { name: "Singapore", price: "Rs. 42,999/-", image: "cop.jpg" },
-  { name: "Thailand", price: "Rs. 47,999/-", image: "jppg.jpg" },
-  { name: "Vietnam", price: "Rs. 34,999/-", image: "OIPpp.jpg" },
-  { name: "Vietnam", price: "Rs. 34,999/-", image: "OIP (1).webp" },
+  { name: "Bali", price: "Rs. 42,999/-", image: "/OIP.webp" },
+  { name: "Maldives", price: "Rs. 60,599/-", image: "/ppp.jpg" },
+  { name: "Singapore", price: "Rs. 42,999/-", image: "/cop.jpg" },
+  { name: "Thailand", price: "Rs. 47,999/-", image: "/jppg.jpg" },
+  { name: "Vietnam", price: "Rs. 34,999/-", image: "/OIPpp.jpg" },
+  { name: "Vietnam", price: "Rs. 34,999/-", image: "/OIP (1).webp" },
 ];
 
 const RomanticEscapes = () => {

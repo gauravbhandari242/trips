@@ -52,7 +52,7 @@ const Footer = () => {
     { Icon: FaTwitter, color: "hover:bg-[#1da1f2]", path: "https://twitter.com" },
     { Icon: FaLinkedinIn, color: "hover:bg-[#0077b5]", path: "https://linkedin.com" },
     { Icon: FaYoutube, color: "hover:bg-[#ff0000]", path: "https://youtube.com" },
-    { Icon: FaWhatsapp, color: "hover:bg-[#25d366]", path: "https://wa.me/918887776665" },
+    
   ];
 
   const quickLinks = [

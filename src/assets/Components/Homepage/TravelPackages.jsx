@@ -159,7 +159,7 @@ const TravelPackages = () => {
         >
           {currentPackages.map((pkg) => (
             <SwiperSlide key={pkg.id}>
-              <div className="relative h-[420px] md:h-[480px] rounded-2xl overflow-hidden shadow-lg mx-1">
+              <div className="relative h-[420px] md:h-[480px] rounded-[10px] overflow-hidden shadow-lg mx-1">
                 <img
                   src={pkg.img}
                   alt={pkg.title}

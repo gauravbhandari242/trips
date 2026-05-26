@@ -5,64 +5,91 @@ import { SiTripadvisor } from "react-icons/si";
 
 const Ratings = () => {
   return (
-    /* 
-       Key Changes:
-       - 'flex-nowrap' ensures they stay in one row even on tiny phones.
-       - 'overflow-x-auto' is a safety measure so it doesn't break the layout.
-       - 'justify-between' spreads them out evenly.
-    */
-    <div className="flex flex-nowrap items-center justify-between bg-gray-100 px-3 py-4 md:px-10 md:py-6 rounded-2xl gap-2 md:gap-6 max-w-7xl mx-auto overflow-x-auto no-scrollbar">
+    // Tight top padding to blend smoothly with the Hero section
+    <div className="w-full bg-transparent pt-2 sm:pt-4 pb-6 sm:pb-10 select-none">
       
-      {/* Google */}
-      <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
-        <FcGoogle className="text-2xl md:text-4xl" />
-        <div>
-          <div className="flex items-center gap-0.5 font-bold text-sm md:text-lg">
-            <FaStar className="text-orange-400" />
-            <span>4.9</span>
+      {/* Main Container:
+        - Removed 'overflow-x-auto', 'snap-x', and 'flex-nowrap' (on mobile) to eliminate scrolling completely.
+        - Grid layout on small screens ensures elements fit perfectly without overlapping.
+      */}
+      <div className="grid grid-cols-3 items-center max-w-5xl mx-auto px-4 sm:px-10 lg:px-16 gap-2 sm:flex sm:justify-between sm:gap-6">
+        
+        {/* ================================================= */}
+        {/* 1. GOOGLE RATINGS LINK CARD */}
+        {/* ================================================= */}
+        <a 
+          href="https://www.google.com" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1 sm:gap-4 group outline-none"
+        >
+          <div className="transform scale-100 sm:scale-125 transition-transform duration-300 group-hover:scale-135 group-focus:scale-135">
+            <FcGoogle className="text-3xl sm:text-4xl lg:text-5xl" />
           </div>
-          <p className="text-[10px] md:text-sm text-gray-500 whitespace-nowrap">
-            14K Reviews
-          </p>
-        </div>
-      </div>
-
-      {/* Vertical Divider (Optional - looks good in row view) */}
-      <div className="h-8 w-[1px] bg-gray-300"></div>
-
-      {/* TripAdvisor */}
-      <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
-        <SiTripadvisor className="text-2xl md:text-4xl text-green-500" />
-        <div>
-          <div className="flex items-center gap-0.5 font-bold text-sm md:text-lg">
-            <FaStar className="text-orange-400" />
-            <span>5.0</span>
+          <div>
+            <div className="flex items-center justify-center sm:justify-start gap-0.5 sm:gap-1 font-extrabold text-sm sm:text-xl lg:text-2xl text-slate-800 transition-colors duration-200 group-hover:text-cyan-600">
+              <FaStar className="text-amber-500 text-xs sm:text-lg lg:text-xl" />
+              <span>4.9</span>
+            </div>
+            <p className="text-[10px] sm:text-xs lg:text-sm font-semibold text-gray-500 tracking-wide whitespace-nowrap mt-0.5">
+              14K+ Reviews
+            </p>
           </div>
-          <p className="text-[10px] md:text-sm text-gray-500 whitespace-nowrap">
-            3.8K Reviews
-          </p>
-        </div>
-      </div>
+        </a>
 
-      {/* Vertical Divider */}
-      <div className="h-8 w-[1px] bg-gray-300"></div>
+        {/* Vertical Divider - Hidden on mobile grid */}
+        <div className="hidden sm:block h-10 sm:h-12 w-[1.5px] bg-gray-200/80 flex-shrink-0"></div>
 
-      {/* Facebook */}
-      <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
-        <div className="bg-blue-600 text-white p-1.5 md:p-2.5 rounded-full">
-          <FaFacebookF className="text-xs md:text-xl" />
-        </div>
-        <div>
-          <div className="flex items-center gap-0.5 font-bold text-sm md:text-lg">
-            <FaStar className="text-orange-400" />
-            <span>4.9</span>
+        {/* ================================================= */}
+        {/* 2. TRIPADVISOR RATINGS LINK CARD */}
+        {/* ================================================= */}
+        <a 
+          href="https://www.tripadvisor.com" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1 sm:gap-4 group outline-none"
+        >
+          <div className="transform scale-100 sm:scale-125 transition-transform duration-300 group-hover:scale-135 group-focus:scale-135">
+            <SiTripadvisor className="text-3xl sm:text-4xl lg:text-5xl text-[#00AFEF]" />
           </div>
-          <p className="text-[10px] md:text-sm text-gray-500 whitespace-nowrap">
-            1K Reviews
-          </p>
-        </div>
-      </div>
+          <div>
+            <div className="flex items-center justify-center sm:justify-start gap-0.5 sm:gap-1 font-extrabold text-sm sm:text-xl lg:text-2xl text-slate-800 transition-colors duration-200 group-hover:text-cyan-600">
+              <FaStar className="text-amber-500 text-xs sm:text-lg lg:text-xl" />
+              <span>5.0</span>
+            </div>
+            <p className="text-[10px] sm:text-xs lg:text-sm font-semibold text-gray-500 tracking-wide whitespace-nowrap mt-0.5">
+              3.8K+ Reviews
+            </p>
+          </div>
+        </a>
 
+        {/* Vertical Divider - Hidden on mobile grid */}
+        <div className="hidden sm:block h-10 sm:h-12 w-[1.5px] bg-gray-200/80 flex-shrink-0"></div>
+
+        {/* ================================================= */}
+        {/* 3. FACEBOOK RATINGS LINK CARD */}
+        {/* ================================================= */}
+        <a 
+          href="https://www.facebook.com" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1 sm:gap-4 group outline-none"
+        >
+          <div className="flex items-center justify-center bg-[#1877F2] text-white w-7 h-7 sm:w-11 sm:h-11 lg:w-12 lg:h-12 rounded-full shadow-md shadow-blue-500/20 transform transition-transform duration-300 group-hover:scale-110 group-focus:scale-110">
+            <FaFacebookF className="text-xs sm:text-lg lg:text-xl" />
+          </div>
+          <div>
+            <div className="flex items-center justify-center sm:justify-start gap-0.5 sm:gap-1 font-extrabold text-sm sm:text-xl lg:text-2xl text-slate-800 transition-colors duration-200 group-hover:text-cyan-600">
+              <FaStar className="text-amber-500 text-xs sm:text-lg lg:text-xl" />
+              <span>4.9</span>
+            </div>
+            <p className="text-[10px] sm:text-xs lg:text-sm font-semibold text-gray-500 tracking-wide whitespace-nowrap mt-0.5">
+              1K+ Reviews
+            </p>
+          </div>
+        </a>
+
+      </div>
     </div>
   );
 };

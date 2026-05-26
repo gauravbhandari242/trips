@@ -1,30 +1,154 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  CloudRain, MapPin, Calendar, Info, 
-  ArrowRight, Star, Music, Users, 
-  Leaf, Camera, ChevronRight, Droplets,
-  X, User, Phone, Mail, Send, Compass,
-  Utensils, Flame, Coffee, Heart
+// Add these to your existing lucide-react imports
+import {
+  CloudRain, MapPin, Calendar, ArrowRight, Star, Leaf, 
+  ChevronRight, Utensils, Flame, Coffee, Heart, ArrowLeft,
+  Droplets, Music, Users // <--- Ye miss ho sakte hain
 } from "lucide-react";
 
+
 const MeghalayaAdventure = () => {
-  const [activeTab, setActiveTab] = useState("All");
-  const [selectedInquiry, setSelectedInquiry] = useState(null); 
-  const [selectedFood, setSelectedFood] = useState(0); // State for Food Section Interaction
-  const [formFields, setFormFields] = useState({ clientName: "", contactNo: "", mailId: "", notes: "" });
-  
+  const [activeTab, setActiveTab] =
+    useState("All");
+
+  const [openFaq, setOpenFaq] =
+    useState(null);
+
+  const [expandedId, setExpandedId] =
+    useState(null);
+
+  const [selectedTrip, setSelectedTrip] =
+    useState(null);
+
+  const [showBookingPage, setShowBookingPage] =
+    useState(false);
+
+  const [selectedFood, setSelectedFood] =
+    useState(0);
+
   const videoRef = useRef(null);
 
+  const [bookingData, setBookingData] =
+    useState({
+      fullName: "",
+      email: "",
+      phone: "",
+      travelDate: "",
+      message: "",
+    });
+
+  const isSubmitting = useRef(false);
+
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.defaultMuted = true;
-      videoRef.current.muted = true;
-      videoRef.current.play().catch(error => {
-        console.log("Video autoplay failed or blocked:", error);
-      });
+    if (showBookingPage) {
+      document.body.style.overflow =
+        "hidden";
+    } else {
+      document.body.style.overflow =
+        "auto";
     }
-  }, []);
+
+    return () => {
+      document.body.style.overflow =
+        "auto";
+    };
+  }, [showBookingPage]);
+
+  const handleChange = (e) => {
+    setBookingData({
+      ...bookingData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleBooking = async (e) => {
+    e.preventDefault();
+
+    if (isSubmitting.current) return;
+
+    if (
+      !bookingData.fullName ||
+      !bookingData.email ||
+      !bookingData.phone ||
+      !bookingData.travelDate
+    ) {
+      alert(
+        "Please fill all required fields"
+      );
+      return;
+    }
+
+    isSubmitting.current = true;
+
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/bookings",
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+
+          body: JSON.stringify({
+            ...bookingData,
+
+            tripName:
+              selectedTrip.name,
+
+            tripPrice:
+              selectedTrip.price,
+
+            tripLocation:
+              selectedTrip.category,
+          }),
+        }
+      );
+
+      let data = {};
+
+      try {
+        data = await response.json();
+      } catch (err) {
+        data = {};
+      }
+
+      if (response.ok) {
+        alert(
+          "Booking Submitted Successfully!"
+        );
+
+        setBookingData({
+          fullName: "",
+          email: "",
+          phone: "",
+          travelDate: "",
+          message: "",
+        });
+
+        setShowBookingPage(false);
+
+        setSelectedTrip(null);
+      } else {
+        alert(
+          data.message ||
+          "Booking Failed"
+        );
+      }
+    } catch (error) {
+      console.log(
+        "Booking Error:",
+        error
+      );
+
+      alert("Server Error");
+    } finally {
+      isSubmitting.current = false;
+    }
+  };
+
 
   // --- EXTENDED PACKAGES CARDS DATA ---
   const packages = [
@@ -111,18 +235,11 @@ const MeghalayaAdventure = () => {
 
   const filteredPackages = activeTab === "All" ? packages : packages.filter(p => p.category === activeTab);
 
-  const onInquirySubmit = (e) => {
-    e.preventDefault();
-    alert(`Awesome! Team will contact you soon for the ${selectedInquiry.title}.`);
-    setSelectedInquiry(null);
-    setFormFields({ clientName: "", contactNo: "", mailId: "", notes: "" });
-  };
-
   return (
     <div className="bg-[#fcfdfd] font-sans overflow-x-hidden min-h-screen">
-      
+
       {/* --- HERO SECTION WITH VIDEO --- */}
-      <section className="relative h-[70vh] md:h-screen flex items-center justify-center overflow-hidden bg-slate-900">
+      <section className="relative h-[40vh] md:h-[60vh] flex items-center justify-center overflow-hidden bg-black">
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-black/45 z-10" />
           <video
@@ -140,7 +257,7 @@ const MeghalayaAdventure = () => {
         </div>
 
         <div className="relative z-20 text-center px-4">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1 }}
@@ -164,36 +281,43 @@ const MeghalayaAdventure = () => {
         </div>
       </section>
 
-      {/* --- QUICK STATS --- */}
-      <div className="max-w-7xl mx-auto px-4 md:px-12 -mt-16 relative z-30">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-           {[
-             { label: "Waterfalls", val: "100+", icon: <Droplets className="text-emerald-500" /> },
-             { label: "Bridges", val: "Living Root", icon: <Leaf className="text-emerald-500" /> },
-             { label: "Season", val: "All Year", icon: <CloudRain className="text-emerald-500" /> },
-             { label: "Town", val: "Mawlynnong", icon: <MapPin className="text-emerald-500" /> }
-           ].map((stat, i) => (
-             <motion.div 
-               whileHover={{ y: -8 }}
-               key={i} 
-               className="bg-white p-6 md:p-8 rounded-[2rem] shadow-2xl shadow-emerald-900/10 flex flex-col items-center text-center border border-emerald-50/50 backdrop-blur-sm"
-             >
-                <div className="bg-emerald-50 p-3 rounded-2xl mb-4">{stat.icon}</div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{stat.label}</p>
-                <p className="text-sm md:text-lg font-black text-slate-800">{stat.val}</p>
-             </motion.div>
-           ))}
-        </div>
-      </div>
+      {/* --- QUICK STATS (ULTRA COMPACT) --- */}
+<div className="max-w-7xl mx-auto px-3 sm:px-6 md:px-12 -mt-8 relative z-30">
+  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+
+    {[
+      { label: "Waterfalls", val: "100+", icon: <Droplets className="w-4 h-4 text-emerald-500" /> },
+      { label: "Bridges", val: "Root", icon: <Leaf className="w-4 h-4 text-emerald-500" /> },
+      { label: "Season", val: "All Year", icon: <CloudRain className="w-4 h-4 text-emerald-500" /> },
+      { label: "Town", val: "Mawlynnong", icon: <MapPin className="w-4 h-4 text-emerald-500" /> }
+    ].map((stat, i) => (
+      <motion.div
+        key={i}
+        whileHover={{ y: -2 }}
+        className="bg-white p-2 sm:p-3 rounded-xl shadow-sm border border-emerald-50 flex flex-col items-center text-center"
+      >
+        <div className="mb-1">{stat.icon}</div>
+
+        <p className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase">
+          {stat.label}
+        </p>
+
+        <p className="text-xs sm:text-sm font-black text-slate-800">
+          {stat.val}
+        </p>
+      </motion.div>
+    ))}
+  </div>
+</div>
 
       {/* --- CULTURE SECTION --- */}
       <section className="py-20 md:py-32 max-w-7xl mx-auto px-4 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 md:gap-20 items-center">
           <div className="relative group">
             <div className="absolute -top-10 -left-10 w-40 h-40 bg-emerald-100 rounded-full blur-3xl opacity-50 group-hover:bg-emerald-200 transition-colors"></div>
-            <img 
-              src="/pexels-noor-din-36749271-34165916.jpg" 
-              className="rounded-[3rem] w-full h-[450px] md:h-[600px] object-cover shadow-2xl relative z-10 transform group-hover:scale-[1.01] transition-transform duration-500" 
+            <img
+              src="/pexels-noor-din-36749271-34165916.jpg"
+              className="rounded-[3rem] w-full h-[450px] md:h-[600px] object-cover shadow-2xl relative z-10 transform group-hover:scale-[1.01] transition-transform duration-500"
               alt="Tribal Culture"
             />
             <div className="absolute -bottom-6 -right-6 bg-emerald-900 text-white p-8 rounded-[2rem] hidden md:block z-20 shadow-xl">
@@ -211,26 +335,26 @@ const MeghalayaAdventure = () => {
                 Soul of the <br /> <span className="text-emerald-500 italic font-light">Hill Tribes</span>
               </h2>
             </div>
-            
+
             <p className="text-slate-500 text-lg leading-relaxed font-medium opacity-90">
               Meghalaya's culture is as lush as its landscapes. Home to the <span className="text-slate-900 font-extrabold">Khasi, Jaintia, and Garo tribes</span>, it is one of the few places in the world following a matrilineal system.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-               {[
-                 { title: "Music & Festivals", desc: "Wangala & Nongkrem celebrations.", icon: <Star className="w-5 h-5 text-emerald-500" /> },
-                 { title: "Sustainable Living", desc: "Mawlynnong: Asia's cleanest village.", icon: <Leaf className="w-5 h-5 text-emerald-500" /> },
-                 { title: "Artisans", desc: "Bamboo craft & traditional weaving.", icon: <Users className="w-5 h-5 text-emerald-500" /> },
-                 { title: "Eco-Spirituality", desc: "Sacred groves of Mawphlang.", icon: <CloudRain className="w-5 h-5 text-emerald-500" /> }
-               ].map((item, idx) => (
-                 <div key={idx} className="flex gap-4 items-start p-5 bg-white rounded-2xl hover:shadow-xl hover:border-emerald-100 transition-all border border-slate-50 group">
-                    <div className="mt-1 group-hover:scale-110 transition-transform">{item.icon}</div>
-                    <div>
-                      <h4 className="text-sm font-black text-slate-900">{item.title}</h4>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">{item.desc}</p>
-                    </div>
-                 </div>
-               ))}
+              {[
+                { title: "Music & Festivals", desc: "Wangala & Nongkrem celebrations.", icon: <Star className="w-5 h-5 text-emerald-500" /> },
+                { title: "Sustainable Living", desc: "Mawlynnong: Asia's cleanest village.", icon: <Leaf className="w-5 h-5 text-emerald-500" /> },
+                { title: "Artisans", desc: "Bamboo craft & traditional weaving.", icon: <Users className="w-5 h-5 text-emerald-500" /> },
+                { title: "Eco-Spirituality", desc: "Sacred groves of Mawphlang.", icon: <CloudRain className="w-5 h-5 text-emerald-500" /> }
+              ].map((item, idx) => (
+                <div key={idx} className="flex gap-4 items-start p-5 bg-white rounded-2xl hover:shadow-xl hover:border-emerald-100 transition-all border border-slate-50 group">
+                  <div className="mt-1 group-hover:scale-110 transition-transform">{item.icon}</div>
+                  <div>
+                    <h4 className="text-sm font-black text-slate-900">{item.title}</h4>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -249,11 +373,10 @@ const MeghalayaAdventure = () => {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
-                    activeTab === tab 
-                    ? "bg-white text-emerald-600 shadow-md scale-105" 
-                    : "text-slate-400 hover:text-slate-600"
-                  }`}
+                  className={`px-8 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${activeTab === tab
+                      ? "bg-white text-emerald-600 shadow-md scale-105"
+                      : "text-slate-400 hover:text-slate-600"
+                    }`}
                 >
                   {tab}
                 </button>
@@ -302,12 +425,20 @@ const MeghalayaAdventure = () => {
                         <p className="text-[9px] text-slate-400 font-black uppercase tracking-tighter">Per Person Cost</p>
                         <p className="text-2xl font-black text-slate-900 tracking-tighter">₹{pkg.price}</p>
                       </div>
-                      <button 
-                        onClick={() => setSelectedInquiry(pkg)}
-                        className="bg-slate-900 text-white p-4 rounded-2xl group-hover:bg-emerald-600 group-hover:scale-105 transition-all shadow-xl shadow-slate-200 active:scale-95"
+                      <button
+                        onClick={() => {
+                          setSelectedTrip({
+                            ...pkg,
+                            image: pkg.img,
+                            details: pkg.description || pkg.title,
+                          });
+                          setShowBookingPage(true);
+                        }}
+                        className="bg-sky-800 hover:bg-emerald-600 text-white p-2.5 md:p-3 rounded-xl transition-all shadow-md"
                       >
-                        <ArrowRight className="w-5 h-5" />
+                        <ArrowRight className="w-4 h-4" />
                       </button>
+
                     </div>
                   </div>
                 </motion.div>
@@ -320,7 +451,7 @@ const MeghalayaAdventure = () => {
       {/* --- NEW SECTION: TRIBAL FOOD & FLAVORS SECTION --- */}
       <section className="py-20 md:py-32 max-w-7xl mx-auto px-4 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          
+
           <div className="lg:col-span-5 space-y-6">
             <span className="flex items-center gap-2 text-emerald-600 font-bold uppercase text-[10px] tracking-[0.3em]">
               <Utensils className="w-4 h-4" /> Culinary Journeys
@@ -335,15 +466,14 @@ const MeghalayaAdventure = () => {
             {/* Vertical Tab Selectors */}
             <div className="space-y-3 pt-4">
               {foodItems.map((food, index) => (
-                <div 
+                <div
                   key={index}
                   onMouseEnter={() => setSelectedFood(index)}
                   onClick={() => setSelectedFood(index)}
-                  className={`p-4 rounded-2xl cursor-pointer transition-all duration-300 border flex items-center justify-between ${
-                    selectedFood === index 
-                    ? "bg-white border-emerald-100 shadow-xl shadow-emerald-900/5 translate-x-2" 
-                    : "bg-transparent border-transparent text-slate-400 hover:text-slate-700"
-                  }`}
+                  className={`p-4 rounded-2xl cursor-pointer transition-all duration-300 border flex items-center justify-between ${selectedFood === index
+                      ? "bg-white border-emerald-100 shadow-xl shadow-emerald-900/5 translate-x-2"
+                      : "bg-transparent border-transparent text-slate-400 hover:text-slate-700"
+                    }`}
                 >
                   <div className="flex items-center gap-4">
                     <div className={`p-2.5 rounded-xl ${selectedFood === index ? 'bg-emerald-50' : 'bg-slate-100'}`}>
@@ -363,7 +493,7 @@ const MeghalayaAdventure = () => {
           {/* Interactive Food Showcase Display Panel */}
           <div className="lg:col-span-7 bg-slate-950 rounded-[3.5rem] p-8 md:p-14 relative overflow-hidden min-h-[420px] flex flex-col justify-between text-white shadow-2xl">
             <div className="absolute -right-16 -bottom-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            
+
             <AnimatePresence mode="wait">
               <motion.div
                 key={selectedFood}
@@ -418,110 +548,162 @@ const MeghalayaAdventure = () => {
         </div>
       </section>
 
-      {/* --- CENTERED COMPACT INQUIRY MODAL --- */}
-      <AnimatePresence>
-        {selectedInquiry && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-            <div className="absolute inset-0" onClick={() => setSelectedInquiry(null)} />
-            
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="relative z-10 w-full max-w-sm bg-white rounded-[2.5rem] shadow-3xl overflow-hidden border border-slate-100 flex flex-col"
-            >
-              <div className="p-6 pb-2 flex justify-between items-start">
-                <div className="space-y-1">
-                  <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-emerald-600">
-                    <Compass className="w-3 h-3" /> Booking Inquiry
-                  </span>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight leading-tight line-clamp-1">
-                    {selectedInquiry.title}
-                  </h3>
-                  <p className="text-xs font-bold text-slate-400">
-                    {selectedInquiry.duration} • <span className="text-emerald-600">₹{selectedInquiry.price}</span>
+      {/* BOOKING MODAL */}
+      {showBookingPage && selectedTrip && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white w-full max-w-4xl rounded-[1.5rem] sm:rounded-[2rem] shadow-2xl overflow-hidden relative border border-slate-100 max-h-[95vh] overflow-y-auto">
+
+            {/* HEADER */}
+            <div className="bg-white border-b border-slate-100 px-4 sm:px-5 py-3 flex items-center justify-between sticky top-0 z-10">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    setShowBookingPage(false);
+                    setSelectedTrip(null);
+                  }}
+                  className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition-all"
+                >
+                  <ArrowLeft size={16} />
+                </button>
+
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">
+                    Customize Your Trip
+                  </h2>
+
+                  <p className="text-slate-400 text-xs">
+                    Quick single step layout
                   </p>
                 </div>
-                <button 
-                  onClick={() => setSelectedInquiry(null)}
-                  className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-full transition"
-                >
-                  <X className="w-4 h-4" />
-                </button>
               </div>
 
-              <form id="modalInquiryForm" onSubmit={onInquirySubmit} className="px-6 py-2 space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Full Name</label>
-                  <div className="relative">
-                    <User className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-3" />
-                    <input 
-                      type="text"
-                      required
-                      placeholder="Your name"
-                      value={formFields.clientName}
-                      onChange={(e) => setFormFields({...formFields, clientName: e.target.value})}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
-                    />
-                  </div>
-                </div>
+              <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-black uppercase px-3 py-1 rounded-lg">
+                {selectedTrip.category}
+              </span>
+            </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Phone Number</label>
-                  <div className="relative">
-                    <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-3" />
-                    <input 
-                      type="tel"
-                      required
-                      placeholder="Contact number"
-                      value={formFields.contactNo}
-                      onChange={(e) => setFormFields({...formFields, contactNo: e.target.value})}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
-                    />
-                  </div>
-                </div>
+            {/* CONTENT */}
+            <div className="p-4 sm:p-5 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
 
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Email Address</label>
-                  <div className="relative">
-                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-3" />
-                    <input 
-                      type="email"
-                      required
-                      placeholder="Email address"
-                      value={formFields.mailId}
-                      onChange={(e) => setFormFields({...formFields, mailId: e.target.value})}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Message</label>
-                  <textarea 
-                    rows="3"
-                    placeholder="Group size or dates details..."
-                    value={formFields.notes}
-                    onChange={(e) => setFormFields({...formFields, notes: e.target.value})}
-                    className="w-full p-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-500 resize-none"
+              {/* LEFT */}
+              <div className="md:col-span-5">
+                <div className="relative h-44 rounded-2xl overflow-hidden shadow-sm">
+                  <img
+                    src={selectedTrip.image}
+                    alt={selectedTrip.name}
+                    className="w-full h-full object-cover"
                   />
                 </div>
-              </form>
 
-              <div className="p-6 pt-4 mt-2 border-t border-slate-50 bg-slate-50/50">
-                <button 
-                  type="submit"
-                  form="modalInquiryForm"
-                  className="w-full bg-emerald-500 text-slate-950 font-black py-3.5 rounded-xl uppercase text-[10px] tracking-widest hover:bg-emerald-400 transition flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/10"
-                >
-                  <Send className="w-3.5 h-3.5" /> Submit Inquiry
-                </button>
+                <div className="mt-4">
+                  <h1 className="text-2xl font-black text-slate-900">
+                    {selectedTrip.name}
+                  </h1>
+
+                  <p className="uppercase tracking-widest text-emerald-600 text-[10px] font-black mt-1">
+                    {selectedTrip.days}
+                  </p>
+
+                  <p className="text-slate-500 text-sm mt-3 leading-relaxed">
+                    {selectedTrip.details}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 mt-5">
+                  <span className="text-[9px] text-slate-400 uppercase font-black tracking-wider block">
+                    Price Value
+                  </span>
+
+                  <div className="text-3xl font-black text-slate-950">
+                    ₹{selectedTrip.price}
+                  </div>
+                </div>
               </div>
-            </motion.div>
+
+              {/* RIGHT FORM */}
+              <form
+                onSubmit={handleBooking}
+                className="md:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-100"
+              >
+                <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider mb-4">
+                  Booking Details
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                  <div className="sm:col-span-2">
+                    <input
+                      type="text"
+                      name="fullName"
+                      placeholder="Full Name"
+                      value={bookingData.fullName}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="Email Address"
+                      value={bookingData.email}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <input
+                      type="tel"
+                      name="phone"
+                      placeholder="Phone Number"
+                      value={bookingData.phone}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <input
+                      type="date"
+                      name="travelDate"
+                      value={bookingData.travelDate}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <textarea
+                      rows="3"
+                      name="message"
+                      placeholder="Special Requirements (Optional)..."
+                      value={bookingData.message}
+                      onChange={handleChange}
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm resize-none"
+                    ></textarea>
+                  </div>
+
+                  <div className="sm:col-span-2 mt-1">
+                    <button
+                      type="submit"
+                      className="w-full bg-slate-900 hover:bg-emerald-600 text-white py-3 rounded-lg font-black text-xs uppercase tracking-wider transition-all duration-300"
+                    >
+                      Confirm Booking
+                    </button>
+                  </div>
+
+                </div>
+              </form>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
     </div>
   );

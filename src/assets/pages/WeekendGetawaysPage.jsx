@@ -267,8 +267,7 @@ const WeekendGetawaysPage = () => {
     <div className="bg-white min-h-screen overflow-hidden">
 
       {/* HERO */}
-      <section className="relative h-[65vh] flex items-center justify-center overflow-hidden">
-
+      <section className="relative h-[40vh] flex items-center justify-center overflow-hidden">
         <video
           autoPlay
           muted
@@ -285,49 +284,28 @@ const WeekendGetawaysPage = () => {
         <div className="absolute inset-0 bg-black/50"></div>
 
         <div className="relative z-10 text-center px-4">
-
-          <p className="text-cyan-400 uppercase tracking-[0.3em] text-xs font-bold mb-4">
+          <p className="text-cyan-400 uppercase tracking-[0.3em] text-xs font-bold mb-2">
             Explore India
           </p>
-
-          <h1 className="text-5xl md:text-7xl font-black text-white uppercase leading-none">
-
+          <h1 className="text-4xl md:text-6xl font-black text-white uppercase leading-none">
             Weekend
-
-            <span className="block text-cyan-400">
+            <span className="block text-cyan-400 mt-1">
               Getaways
             </span>
-
           </h1>
-
-          <p className="mt-6 text-white/80 max-w-2xl mx-auto">
-
-            Escape the routine with curated short trips
-            and unforgettable experiences.
-
-          </p>
         </div>
       </section>
 
       {/* FILTER */}
-      <section className="max-w-6xl mx-auto px-4 -mt-10 relative z-20">
-
-        <div className="bg-white rounded-full p-4 shadow-xl flex flex-wrap justify-center gap-3">
-
-          {[
-            "All Getaways",
-            "Nature Escapes",
-            "City Breaks",
-          ].map((filter) => (
-
+      <section className="max-w-3xl mx-auto px-4 -mt-10 relative z-20">
+        <div className="bg-white rounded-full p-3 shadow-xl flex flex-wrap justify-center gap-2">
+          {["All Getaways", "Nature Escapes", "City Breaks"].map((filter) => (
             <button
               key={filter}
-              onClick={() =>
-                setActiveFilter(filter)
-              }
-              className={`px-5 py-3 rounded-full text-sm font-black transition-all duration-300 ${
+              onClick={() => setActiveFilter(filter)}
+              className={`px-6 py-3 rounded-full text-xs md:text-sm font-black transition-all duration-300 ${
                 activeFilter === filter
-                  ? "bg-slate-900 text-white"
+                  ? "bg-slate-900 text-white shadow-lg"
                   : "bg-slate-100 text-slate-600 hover:bg-cyan-50 hover:text-cyan-600"
               }`}
             >

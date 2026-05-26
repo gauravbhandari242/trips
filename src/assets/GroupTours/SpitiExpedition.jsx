@@ -1,75 +1,208 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Mountain, Star, ArrowRight, Clock, 
-  Snowflake, ShieldCheck, ChevronDown, 
-  Wind, Compass, Tent, Eye, MapPin,
-  Utensils, Flame, Coffee, Heart, X,
-  User, Phone, Mail, Send
+import {
+  Mountain, Star, ArrowRight, Clock,
+  Snowflake, ChevronDown,
+  Wind, Compass, Eye,
+  Utensils, Flame, Coffee, Heart, ArrowLeft
 } from "lucide-react";
 
 const SpitiExpedition = () => {
-  const [activeFilter, setActiveFilter] = useState("All");
-  const [openFaq, setOpenFaq] = useState(null);
-  const [selectedInquiry, setSelectedInquiry] = useState(null); 
-  const [selectedFood, setSelectedFood] = useState(0); 
-  const [formFields, setFormFields] = useState({ clientName: "", contactNo: "", mailId: "", notes: "" });
+  const [activeFilter, setActiveFilter] =
+    useState("All");
 
-  // --- EXTENDED TO 6 EXPERIENCES CARDS ---
+  const [openFaq, setOpenFaq] =
+    useState(null);
+
+  const [expandedId, setExpandedId] =
+    useState(null);
+
+  const [selectedTrip, setSelectedTrip] =
+    useState(null);
+
+  const [showBookingPage, setShowBookingPage] =
+    useState(false);
+
+  const [selectedFood, setSelectedFood] =
+    useState(0);
+
+  const videoRef = useRef(null);
+
+  const [bookingData, setBookingData] =
+    useState({
+      fullName: "",
+      email: "",
+      phone: "",
+      travelDate: "",
+      message: "",
+    });
+
+  const isSubmitting = useRef(false);
+
+  useEffect(() => {
+    if (showBookingPage) {
+      document.body.style.overflow =
+        "hidden";
+    } else {
+      document.body.style.overflow =
+        "auto";
+    }
+
+    return () => {
+      document.body.style.overflow =
+        "auto";
+    };
+  }, [showBookingPage]);
+
+  const handleChange = (e) => {
+    setBookingData({
+      ...bookingData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleBooking = async (e) => {
+    e.preventDefault();
+
+    if (isSubmitting.current) return;
+
+    if (
+      !bookingData.fullName ||
+      !bookingData.email ||
+      !bookingData.phone ||
+      !bookingData.travelDate
+    ) {
+      alert(
+        "Please fill all required fields"
+      );
+      return;
+    }
+
+    isSubmitting.current = true;
+
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/bookings",
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+
+          body: JSON.stringify({
+            ...bookingData,
+
+            tripName:
+              selectedTrip.name,
+
+            tripPrice:
+              selectedTrip.price,
+
+            tripLocation:
+              selectedTrip.category,
+          }),
+        }
+      );
+
+      let data = {};
+
+      try {
+        data = await response.json();
+      } catch (err) {
+        data = {};
+      }
+
+      if (response.ok) {
+        alert(
+          "Booking Submitted Successfully!"
+        );
+
+        setBookingData({
+          fullName: "",
+          email: "",
+          phone: "",
+          travelDate: "",
+          message: "",
+        });
+
+        setShowBookingPage(false);
+
+        setSelectedTrip(null);
+      } else {
+        alert(
+          data.message ||
+          "Booking Failed"
+        );
+      }
+    } catch (error) {
+      console.log(
+        "Booking Error:",
+        error
+      );
+
+      alert("Server Error");
+    } finally {
+      isSubmitting.current = false;
+    }
+  };
+
+  // --- EXTENDED TO 6 EXPERIENCES CARDS ---//
   const packages = [
-    { 
-      id: 1, 
-      name: "Winter Spiti Expedition", 
-      days: "9 Days / 8 Nights", 
-      price: "28,500", 
-      rating: 5.0, 
+    {
+      id: 1,
+      name: "Winter Spiti Expedition",
+      days: "9 Days / 8 Nights",
+      price: "28,500",
+      rating: 5.0,
       category: "Extreme",
-      img: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=1000&auto=format&fit=crop" 
+      img: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=1000&auto=format&fit=crop"
     },
-    { 
-      id: 2, 
-      name: "The Complete Spiti Loop", 
-      days: "11 Days / 10 Nights", 
-      price: "32,000", 
-      rating: 4.9, 
+    {
+      id: 2,
+      name: "The Complete Spiti Loop",
+      days: "11 Days / 10 Nights",
+      price: "32,000",
+      rating: 4.9,
       category: "Adventure",
-      img: "https://images.unsplash.com/photo-1581793745862-99f57ae50a2a?q=80&w=1000&auto=format&fit=crop" 
+      img: "https://images.unsplash.com/photo-1581793745862-99f57ae50a2a?q=80&w=1000&auto=format&fit=crop"
     },
-    { 
-      id: 3, 
-      name: "Chandratal Lake Trek", 
-      days: "6 Days / 5 Nights", 
-      price: "15,500", 
-      rating: 4.8, 
+    {
+      id: 3,
+      name: "Chandratal Lake Trek",
+      days: "6 Days / 5 Nights",
+      price: "15,500",
+      rating: 4.8,
       category: "Trek",
-      img: "https://images.unsplash.com/photo-1617130094254-825595674391?q=80&w=1000&auto=format&fit=crop" 
+      img: "https://images.unsplash.com/photo-1617130094254-825595674391?q=80&w=1000&auto=format&fit=crop"
     },
-    { 
-      id: 4, 
-      name: "Pin Parvati Pass Extreme", 
-      days: "12 Days / 11 Nights", 
-      price: "42,500", 
-      rating: 5.0, 
+    {
+      id: 4,
+      name: "Pin Parvati Pass Extreme",
+      days: "12 Days / 11 Nights",
+      price: "42,500",
+      rating: 5.0,
       category: "Extreme",
-      img: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1000&auto=format&fit=crop" 
+      img: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1000&auto=format&fit=crop"
     },
-    { 
-      id: 5, 
-      name: "Kaza Homestay & Culture Trail", 
-      days: "7 Days / 6 Nights", 
-      price: "18,900", 
-      rating: 4.9, 
+    {
+      id: 5,
+      name: "Kaza Homestay & Culture Trail",
+      days: "7 Days / 6 Nights",
+      price: "18,900",
+      rating: 4.9,
       category: "Adventure",
-      img: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1000&auto=format&fit=crop" 
+      img: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?q=80&w=1000&auto=format&fit=crop"
     },
-    { 
-      id: 6, 
-      name: "Dhankar Lake Wilderness Trek", 
-      days: "5 Days / 4 Nights", 
-      price: "13,200", 
-      rating: 4.7, 
+    {
+      id: 6,
+      name: "Dhankar Lake Wilderness Trek",
+      days: "5 Days / 4 Nights",
+      price: "13,200",
+      rating: 4.7,
       category: "Trek",
-      img: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1000&auto=format&fit=crop" 
+      img: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1000&auto=format&fit=crop"
     }
   ];
 
@@ -110,18 +243,11 @@ const SpitiExpedition = () => {
 
   const filteredPackages = activeFilter === "All" ? packages : packages.filter(pkg => pkg.category === activeFilter);
 
-  const onInquirySubmit = (e) => {
-    e.preventDefault();
-    alert(`Awesome! Team will contact you soon for ${selectedInquiry.name}.`);
-    setSelectedInquiry(null);
-    setFormFields({ clientName: "", contactNo: "", mailId: "", notes: "" });
-  };
-
   return (
     <div className="pb-10 md:pb-20 bg-[#f8fafc] font-sans min-h-screen relative">
-      
+
       {/* --- HERO SECTION WITH VIDEO --- */}
-      <section className="relative h-[70vh] md:h-[95vh] flex items-center justify-center overflow-hidden bg-black">
+      <section className="relative h-[40vh] md:h-[60vh] flex items-center justify-center overflow-hidden bg-black">
         <div className="absolute inset-0 z-0 overflow-hidden">
           <div className="absolute inset-0 bg-black/50 z-10" />
           <video
@@ -131,18 +257,18 @@ const SpitiExpedition = () => {
             playsInline
             className="w-full h-full object-cover"
           >
-            <source 
-              src="/mixkit-beautiful-sunset-on-a-bay-from-above-4999-hd-ready.mp4" 
-              type="video/mp4" 
+            <source
+              src="/mixkit-beautiful-sunset-on-a-bay-from-above-4999-hd-ready.mp4"
+              type="video/mp4"
             />
             Your browser does not support the video tag.
           </video>
         </div>
-        
+
         <div className="relative z-20 text-center px-6">
-          <motion.div 
-            initial={{ opacity: 0, y: 50 }} 
-            animate={{ opacity: 1, y: 0 }} 
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.2 }}
           >
             <span className="inline-block px-4 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] md:text-xs font-bold uppercase tracking-[0.5em] mb-6 backdrop-blur-md">
@@ -158,56 +284,88 @@ const SpitiExpedition = () => {
         </div>
 
         <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 animate-bounce">
-            <ChevronDown className="text-white w-8 h-8 opacity-50" />
+          <ChevronDown className="text-white w-8 h-8 opacity-50" />
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-12 relative z-20 -mt-12 md:-mt-24">
-        
-        {/* --- EXPEDITION STATS --- */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8 mb-16">
-           {[
-             { label: "Altitude", val: "12,500 Ft+", icon: <Mountain className="text-sky-600" /> },
-             { label: "Temp", val: "-2°C to 20°C", icon: <Snowflake className="text-sky-600" /> },
-             { label: "Terrain", val: "Cold Desert", icon: <Wind className="text-sky-600" /> },
-             { label: "Route", val: "High Passes", icon: <Compass className="text-sky-600" /> }
-           ].map((info, i) => (
-             <motion.div whileHover={{ y: -5 }} key={i} className="bg-white p-6 md:p-8 rounded-[2.5rem] flex flex-col items-center text-center shadow-xl border border-slate-100">
-                <div className="bg-sky-50 p-4 rounded-2xl mb-4">{info.icon}</div>
-                <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest mb-1">{info.label}</p>
-                <p className="text-sm md:text-lg font-black text-slate-900">{info.val}</p>
-             </motion.div>
-           ))}
+      <div className="max-w-7xl mx-auto px-4 md:px-12 relative z-20 -mt-12 md:-mt-12">
+
+        {/* --- EXPEDITION STATS (ULTRA COMPACT) --- */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-8">
+
+          {[
+            {
+              label: "Altitude",
+              val: "12,500 Ft+",
+              icon: <Mountain className="w-3.5 h-3.5 text-sky-600" />
+            },
+            {
+              label: "Temp",
+              val: "-2°C to 20°C",
+              icon: <Snowflake className="w-3.5 h-3.5 text-sky-600" />
+            },
+            {
+              label: "Terrain",
+              val: "Cold Desert",
+              icon: <Wind className="w-3.5 h-3.5 text-sky-600" />
+            },
+            {
+              label: "Route",
+              val: "High Passes",
+              icon: <Compass className="w-3.5 h-3.5 text-sky-600" />
+            }
+          ].map((info, i) => (
+            <motion.div
+              key={i}
+              whileHover={{ y: -2 }}
+              className="bg-white p-3 rounded-xl flex flex-col items-center text-center shadow-sm border border-slate-100"
+            >
+              {/* icon */}
+              <div className="bg-sky-50 p-2 rounded-lg mb-2">
+                {info.icon}
+              </div>
+
+              {/* label */}
+              <p className="text-[8px] uppercase font-bold text-slate-400 tracking-wider">
+                {info.label}
+              </p>
+
+              {/* value */}
+              <p className="text-[11px] md:text-sm font-semibold text-slate-900">
+                {info.val}
+              </p>
+            </motion.div>
+          ))}
         </div>
 
         {/* --- CULTURE SECTION --- */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center mb-20 md:mb-32">
-           <div className="space-y-6 order-2 lg:order-1">
-              <span className="text-sky-600 font-black uppercase text-xs tracking-widest flex items-center gap-2">
-                 <Eye className="w-4 h-4" /> Spiritual Heritage
-              </span>
-              <h2 className="text-4xl md:text-6xl font-black text-slate-900 leading-tight">Ancient <br/> <span className="text-sky-600 italic">Monasteries</span></h2>
-              <p className="text-slate-500 text-lg leading-relaxed">
-                 Explore Key and Dhankar monasteries, where time stands still. Experience the profound silence of the high Himalayas and the warm hospitality of the Spitian people.
-              </p>
-              <div className="flex gap-4">
-                 <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex-1">
-                    <h5 className="font-bold text-sky-900">1000+ Years</h5>
-                    <p className="text-[10px] text-slate-400 uppercase">History of Tabo</p>
-                 </div>
-                 <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex-1">
-                    <h5 className="font-bold text-sky-900">Highest</h5>
-                    <p className="text-[10px] text-slate-400 uppercase">Post Office (Hikkim)</p>
-                 </div>
+          <div className="space-y-6 order-2 lg:order-1">
+            <span className="text-sky-600 font-black uppercase text-xs tracking-widest flex items-center gap-2">
+              <Eye className="w-4 h-4" /> Spiritual Heritage
+            </span>
+            <h2 className="text-4xl md:text-6xl font-black text-slate-900 leading-tight">Ancient <br /> <span className="text-sky-600 italic">Monasteries</span></h2>
+            <p className="text-slate-500 text-lg leading-relaxed">
+              Explore Key and Dhankar monasteries, where time stands still. Experience the profound silence of the high Himalayas and the warm hospitality of the Spitian people.
+            </p>
+            <div className="flex gap-4">
+              <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex-1">
+                <h5 className="font-bold text-sky-900">1000+ Years</h5>
+                <p className="text-[10px] text-slate-400 uppercase">History of Tabo</p>
               </div>
-           </div>
-           <div className="relative order-1 lg:order-2">
-              <img 
-                src="/Leh-Ladakh.avif"
-                className="rounded-[3rem] w-full h-[400px] md:h-[550px] object-cover shadow-2xl" 
-                alt="Key Monastery" 
-              />
-           </div>
+              <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex-1">
+                <h5 className="font-bold text-sky-900">Highest</h5>
+                <p className="text-[10px] text-slate-400 uppercase">Post Office (Hikkim)</p>
+              </div>
+            </div>
+          </div>
+          <div className="relative order-1 lg:order-2">
+            <img
+              src="/Leh-Ladakh.avif"
+              className="rounded-[3rem] w-full h-[400px] md:h-[550px] object-cover shadow-2xl"
+              alt="Key Monastery"
+            />
+          </div>
         </div>
 
         {/* --- TOURS FILTER --- */}
@@ -218,9 +376,8 @@ const SpitiExpedition = () => {
               <button
                 key={tab}
                 onClick={() => setActiveFilter(tab)}
-                className={`px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${
-                  activeFilter === tab ? "bg-slate-900 text-white shadow-xl" : "bg-white text-slate-500 border border-slate-100"
-                }`}
+                className={`px-8 py-3 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all ${activeFilter === tab ? "bg-slate-900 text-white shadow-xl" : "bg-white text-slate-500 border border-slate-100"
+                  }`}
               >
                 {tab}
               </button>
@@ -232,7 +389,7 @@ const SpitiExpedition = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-24">
           <AnimatePresence mode="popLayout">
             {filteredPackages.map((pkg) => (
-              <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} key={pkg.id} 
+              <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} key={pkg.id}
                 className="group bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all border border-slate-100 flex flex-col justify-between">
                 <div>
                   <div className="h-64 overflow-hidden relative">
@@ -258,12 +415,20 @@ const SpitiExpedition = () => {
                       <p className="text-[10px] text-slate-400 font-bold uppercase">Starting From</p>
                       <p className="text-2xl font-black text-slate-900">₹{pkg.price}</p>
                     </div>
-                    <button 
-                      onClick={() => setSelectedInquiry(pkg)} 
-                      className="bg-slate-900 text-white p-4 rounded-2xl hover:bg-sky-600 hover:scale-105 active:scale-95 transition-all shadow-md"
+                    <button
+                      onClick={() => {
+                        setSelectedTrip({
+                          ...pkg,
+                          image: pkg.img,
+                          details: pkg.description,
+                        });
+                        setShowBookingPage(true);
+                      }}
+                      className="bg-sky-800 hover:bg-emerald-600 text-white p-2.5 md:p-3 rounded-xl transition-all shadow-md"
                     >
-                      <ArrowRight className="w-5 h-5" />
+                      <ArrowRight className="w-4 h-4" />
                     </button>
+
                   </div>
                 </div>
               </motion.div>
@@ -287,15 +452,14 @@ const SpitiExpedition = () => {
             {/* Food Menu Interactive Tabs */}
             <div className="space-y-3 pt-2">
               {foodItems.map((food, idx) => (
-                <div 
+                <div
                   key={idx}
                   onMouseEnter={() => setSelectedFood(idx)}
                   onClick={() => setSelectedFood(idx)}
-                  className={`p-4 rounded-2xl cursor-pointer transition-all duration-300 border flex items-center justify-between ${
-                    selectedFood === idx 
-                    ? "bg-white border-sky-100 shadow-xl shadow-sky-900/5 translate-x-2" 
+                  className={`p-4 rounded-2xl cursor-pointer transition-all duration-300 border flex items-center justify-between ${selectedFood === idx
+                    ? "bg-white border-sky-100 shadow-xl shadow-sky-900/5 translate-x-2"
                     : "bg-transparent border-transparent text-slate-400 hover:text-slate-700"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-4">
                     <div className={`p-2.5 rounded-xl ${selectedFood === idx ? 'bg-sky-50' : 'bg-slate-100'}`}>
@@ -314,7 +478,7 @@ const SpitiExpedition = () => {
           {/* Interactive Food Card Content Display */}
           <div className="lg:col-span-7 bg-slate-900 rounded-[3.5rem] p-8 md:p-14 relative overflow-hidden min-h-[380px] flex flex-col justify-between text-white shadow-2xl">
             <div className="absolute -right-16 -bottom-16 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            
+
             <AnimatePresence mode="wait">
               <motion.div
                 key={selectedFood}
@@ -352,130 +516,182 @@ const SpitiExpedition = () => {
 
         {/* --- FAQ SECTION --- */}
         <div className="max-w-3xl mx-auto mt-20">
-           <h2 className="text-3xl font-black text-center mb-12">Essential <span className="text-sky-600">Travel Info</span></h2>
-           <div className="space-y-4">
-              {faqs.map((faq, index) => (
-                <div key={index} className="bg-white rounded-3xl border border-slate-100 overflow-hidden">
-                   <button onClick={() => setOpenFaq(openFaq === index ? null : index)} className="w-full p-6 flex items-center justify-between text-left">
-                      <span className="font-bold text-slate-800">{faq.q}</span>
-                      <ChevronDown className={`w-5 h-5 transition-transform ${openFaq === index ? 'rotate-180' : ''}`} />
-                   </button>
-                   {openFaq === index && (
-                     <div className="px-6 pb-6 text-slate-500 text-sm leading-relaxed border-t border-slate-50 pt-4">
-                        {faq.a}
-                     </div>
-                   )}
-                </div>
-              ))}
-           </div>
+          <h2 className="text-3xl font-black text-center mb-12">Essential <span className="text-sky-600">Travel Info</span></h2>
+          <div className="space-y-4">
+            {faqs.map((faq, index) => (
+              <div key={index} className="bg-white rounded-3xl border border-slate-100 overflow-hidden">
+                <button onClick={() => setOpenFaq(openFaq === index ? null : index)} className="w-full p-6 flex items-center justify-between text-left">
+                  <span className="font-bold text-slate-800">{faq.q}</span>
+                  <ChevronDown className={`w-5 h-5 transition-transform ${openFaq === index ? 'rotate-180' : ''}`} />
+                </button>
+                {openFaq === index && (
+                  <div className="px-6 pb-6 text-slate-500 text-sm leading-relaxed border-t border-slate-50 pt-4">
+                    {faq.a}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
       </div>
 
-      {/* --- CENTERED COMPACT INQUIRY MODAL --- */}
-      <AnimatePresence>
-        {selectedInquiry && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-            <div className="absolute inset-0" onClick={() => setSelectedInquiry(null)} />
-            
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="relative z-10 w-full max-w-sm bg-white rounded-[2.5rem] shadow-3xl overflow-hidden border border-slate-100 flex flex-col"
-            >
-              <div className="p-6 pb-2 flex justify-between items-start">
-                <div className="space-y-1">
-                  <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-sky-600">
-                    <Compass className="w-3 h-3" /> Expedition Booking
-                  </span>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight leading-tight line-clamp-1">
-                    {selectedInquiry.name}
-                  </h3>
-                  <p className="text-xs font-bold text-slate-400">
-                    {selectedInquiry.days} • <span className="text-sky-600">₹{selectedInquiry.price}</span>
+      {/* BOOKING MODAL */}
+      {showBookingPage && selectedTrip && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white w-full max-w-4xl rounded-[1.5rem] sm:rounded-[2rem] shadow-2xl overflow-hidden relative border border-slate-100 max-h-[95vh] overflow-y-auto">
+
+            {/* HEADER */}
+            <div className="bg-white border-b border-slate-100 px-4 sm:px-5 py-3 flex items-center justify-between sticky top-0 z-10">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => {
+                    setShowBookingPage(false);
+                    setSelectedTrip(null);
+                  }}
+                  className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition-all"
+                >
+                  <ArrowLeft size={16} />
+                </button>
+
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">
+                    Customize Your Trip
+                  </h2>
+
+                  <p className="text-slate-400 text-xs">
+                    Quick single step layout
                   </p>
                 </div>
-                <button 
-                  onClick={() => setSelectedInquiry(null)}
-                  className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-600 rounded-full transition"
-                >
-                  <X className="w-4 h-4" />
-                </button>
               </div>
 
-              <form id="spitiInquiryForm" onSubmit={onInquirySubmit} className="px-6 py-2 space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Full Name</label>
-                  <div className="relative">
-                    <User className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-3" />
-                    <input 
-                      type="text"
-                      required
-                      placeholder="Your name"
-                      value={formFields.clientName}
-                      onChange={(e) => setFormFields({...formFields, clientName: e.target.value})}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/10 focus:border-sky-500"
-                    />
-                  </div>
-                </div>
+              <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-black uppercase px-3 py-1 rounded-lg">
+                {selectedTrip.category}
+              </span>
+            </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Phone Number</label>
-                  <div className="relative">
-                    <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-3" />
-                    <input 
-                      type="tel"
-                      required
-                      placeholder="Contact number"
-                      value={formFields.contactNo}
-                      onChange={(e) => setFormFields({...formFields, contactNo: e.target.value})}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/10 focus:border-sky-500"
-                    />
-                  </div>
-                </div>
+            {/* CONTENT */}
+            <div className="p-4 sm:p-5 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
 
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Email Address</label>
-                  <div className="relative">
-                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-4 top-3" />
-                    <input 
-                      type="email"
-                      required
-                      placeholder="Email address"
-                      value={formFields.mailId}
-                      onChange={(e) => setFormFields({...formFields, mailId: e.target.value})}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/10 focus:border-sky-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-[9px] uppercase tracking-wider text-slate-400 font-bold block">Message</label>
-                  <textarea 
-                    rows="3"
-                    placeholder="Group size or planned travel month..."
-                    value={formFields.notes}
-                    onChange={(e) => setFormFields({...formFields, notes: e.target.value})}
-                    className="w-full p-3 bg-slate-50 border border-slate-100 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/10 focus:border-sky-500 resize-none"
+              {/* LEFT */}
+              <div className="md:col-span-5">
+                <div className="relative h-44 rounded-2xl overflow-hidden shadow-sm">
+                  <img
+                    src={selectedTrip.image}
+                    alt={selectedTrip.name}
+                    className="w-full h-full object-cover"
                   />
                 </div>
-              </form>
 
-              <div className="p-6 pt-4 mt-2 border-t border-slate-50 bg-slate-50/50">
-                <button 
-                  type="submit"
-                  form="spitiInquiryForm"
-                  className="w-full bg-sky-600 text-white font-black py-3.5 rounded-xl uppercase text-[10px] tracking-widest hover:bg-sky-700 transition flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/10"
-                >
-                  <Send className="w-3.5 h-3.5" /> Submit Inquiry
-                </button>
+                <div className="mt-4">
+                  <h1 className="text-2xl font-black text-slate-900">
+                    {selectedTrip.name}
+                  </h1>
+
+                  <p className="uppercase tracking-widest text-emerald-600 text-[10px] font-black mt-1">
+                    {selectedTrip.days}
+                  </p>
+
+                  <p className="text-slate-500 text-sm mt-3 leading-relaxed">
+                    {selectedTrip.details}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 mt-5">
+                  <span className="text-[9px] text-slate-400 uppercase font-black tracking-wider block">
+                    Price Value
+                  </span>
+
+                  <div className="text-3xl font-black text-slate-950">
+                    ₹{selectedTrip.price}
+                  </div>
+                </div>
               </div>
-            </motion.div>
+
+              {/* RIGHT FORM */}
+              <form
+                onSubmit={handleBooking}
+                className="md:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-100"
+              >
+                <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider mb-4">
+                  Booking Details
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                  <div className="sm:col-span-2">
+                    <input
+                      type="text"
+                      name="fullName"
+                      placeholder="Full Name"
+                      value={bookingData.fullName}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="Email Address"
+                      value={bookingData.email}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <input
+                      type="tel"
+                      name="phone"
+                      placeholder="Phone Number"
+                      value={bookingData.phone}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <input
+                      type="date"
+                      name="travelDate"
+                      value={bookingData.travelDate}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <textarea
+                      rows="3"
+                      name="message"
+                      placeholder="Special Requirements (Optional)..."
+                      value={bookingData.message}
+                      onChange={handleChange}
+                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm resize-none"
+                    ></textarea>
+                  </div>
+
+                  <div className="sm:col-span-2 mt-1">
+                    <button
+                      type="submit"
+                      className="w-full bg-slate-900 hover:bg-emerald-600 text-white py-3 rounded-lg font-black text-xs uppercase tracking-wider transition-all duration-300"
+                    >
+                      Confirm Booking
+                    </button>
+                  </div>
+
+                </div>
+              </form>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
     </div>
   );

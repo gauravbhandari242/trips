@@ -164,64 +164,65 @@ const KashmirSummer = () => {
     <div className="bg-[#f8fafc] font-sans overflow-hidden min-h-screen">
 
       {/* ================= HERO SECTION ================= */}
-      <section className="relative h-[80vh] md:h-screen flex items-center justify-center">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover"
-        >
-          <source src="/mixkit-waterfall-in-forest-2213-hd-ready.mp4" type="video/mp4" />
-        </video>
+<section className="relative h-[45vh] md:h-[60vh] flex items-center justify-center overflow-hidden bg-black">
+  <video
+    autoPlay
+    muted
+    loop
+    playsInline
+    className="absolute inset-0 w-full h-full object-cover"
+  >
+    <source src="/mixkit-waterfall-in-forest-2213-hd-ready.mp4" type="video/mp4" />
+  </video>
 
-        <div className="absolute inset-0 bg-black/50" />
+  <div className="absolute inset-0 bg-black/40" />
 
-        <div className="relative z-10 text-center px-4">
-          <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1 }}>
-            <span className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-2 rounded-full text-white text-xs uppercase tracking-widest font-bold mb-5">
-              <Sun className="w-4 h-4 text-yellow-300" />
-              Heaven On Earth
-            </span>
+  <div className="relative z-10 text-center px-4">
+    <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1 }}>
+      <span className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full text-white text-[10px] md:text-xs uppercase tracking-[0.2em] font-bold mb-6">
+        <Sun className="w-3 h-3 md:w-4 md:h-4 text-yellow-300" />
+        Heaven On Earth
+      </span>
 
-            <h1 className="text-5xl md:text-8xl font-serif text-white leading-tight">
-              Kashmir
-              <span className="block italic text-sky-200 font-light">
-                Summer Escape
-              </span>
-            </h1>
+      <h1 className="text-4xl sm:text-6xl md:text-8xl font-serif text-white leading-tight">
+        Kashmir
+        <span className="block italic text-sky-200 font-light ">
+          Summer Escape
+        </span>
+      </h1>
 
-            <p className="max-w-2xl mx-auto mt-5 text-white/80 text-sm md:text-lg">
-              Explore the breathtaking valleys, alpine lakes, houseboats, snowy peaks and timeless beauty of Kashmir.
-            </p>
+      <p className="max-w-xl mx-auto  text-white/80 text-xs md:text-base leading-relaxed ">
+        Explore the breathtaking valleys, alpine lakes, houseboats, snowy peaks and timeless beauty of Kashmir.
+      </p>
+    </motion.div>
+  </div>
+</section>
 
-            <button className="mt-8 bg-white text-slate-900 px-7 py-3 rounded-full font-bold hover:scale-105 transition">
-              Explore Trips
-            </button>
-          </motion.div>
+{/* ================= FEATURES ================= */}
+{/* Reduced top margin for mobile, increased for desktop */}
+<section className="-mt-10 md:-mt-5 relative z-20 px-10">
+  <div className="max-w-6xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+    {[
+      { icon: <Wind className="w-5 h-5" />, title: "Temperature", value: "15°C - 25°C" },
+      { icon: <Calendar className="w-5 h-5" />, title: "Best Time", value: "Apr - Jun" },
+      { icon: <Compass className="w-5 h-5" />, title: "Vibe", value: "Peaceful" },
+      { icon: <Mountain className="w-5 h-5" />, title: "Adventures", value: "Peaks" },
+    ].map((item, i) => (
+      <div 
+        key={i} 
+        className="bg-white rounded-2xl md:rounded-3xl p-4 md:p-6 shadow-xl shadow-slate-200/50 border border-slate-100 flex flex-col md:flex-row md:items-center gap-3 md:gap-4 transition-transform duration-300 hover:scale-[1.02]"
+      >
+        <div className="bg-sky-50 text-sky-600 w-fit p-2.5 md:p-3 rounded-xl md:rounded-2xl">
+          {item.icon}
         </div>
-      </section>
-
-      {/* ================= FEATURES ================= */}
-      <section className="-mt-16 relative z-20 px-4">
-        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { icon: <Wind className="w-5 h-5" />, title: "Temperature", value: "15°C - 25°C" },
-            { icon: <Calendar className="w-5 h-5" />, title: "Best Time", value: "April - June" },
-            { icon: <Compass className="w-5 h-5" />, title: "Vibe", value: "Peaceful" },
-            { icon: <Mountain className="w-5 h-5" />, title: "Adventures", value: "Lakes & Peaks" },
-          ].map((item, i) => (
-            <div key={i} className="bg-white rounded-3xl p-5 shadow-xl border border-slate-100">
-              <div className="bg-sky-100 text-sky-600 w-fit p-3 rounded-2xl mb-4">
-                {item.icon}
-              </div>
-              <p className="text-xs uppercase text-slate-400 font-bold mb-1">{item.title}</p>
-              <h3 className="font-bold text-slate-900">{item.value}</h3>
-            </div>
-          ))}
+        <div>
+          <p className="text-[9px] md:text-xs uppercase text-slate-400 font-bold tracking-wider">{item.title}</p>
+          <h3 className="text-xs md:text-sm font-black text-slate-900 mt-0.5">{item.value}</h3>
         </div>
-      </section>
-
+      </div>
+    ))}
+  </div>
+</section>
       {/* ================= PACKAGES ================= */}
       <section className="py-20 md:py-32 px-4">
         <div className="max-w-7xl mx-auto">

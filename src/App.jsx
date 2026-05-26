@@ -18,6 +18,8 @@ import TripsPage from "./assets/Components/TripsPage.jsx";
 import FloatingContact from "./assets/Components/FloatingContact";
 
 
+
+
             //--- onclickbutton---//
 import UpcomingExpeditions from "./assets/Components/UpcomingExpeditions";
 import Explore from "./assets/Components/Explore";
@@ -50,7 +52,7 @@ function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname]); 
 
   return (
     <>
@@ -95,6 +97,10 @@ function App() {
           {/* FIXED: Yeh path component ke navigate("/upcoming-expeditions") se match hona chahiye */}
           <Route path="/upcoming-expeditions" element={<UpcomingExpeditions />} />
           <Route path="/explore" element={<Explore />} />
+
+
+          
+
 
 
         </Routes>

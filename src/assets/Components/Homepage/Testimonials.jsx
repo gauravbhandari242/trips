@@ -16,14 +16,14 @@ const Testimonials = () => {
     {
       id: 1,
       title: "Client Testimonials | WanderOn Experiences",
-      videoUrl: "mixkit-beautiful-sunset-on-a-bay-from-above-4999-hd-ready.mp4",
-      logo: "public/ooo.jpg",
+      videoUrl: "/197898-905833761_medium.mp4",
+      logo: "/ooo.jpg",
     },
     {
       id: 2,
       title: "Meghalaya Backpacking Trip | Life at WanderOn",
       videoUrl: "mixkit-beautiful-sunset-on-a-bay-from-above-4999-hd-ready.mp4",
-      logo: "public/ooo.jpg",
+      logo: "/ooo.jpg",
     },
     // ... rest of your data
   ];

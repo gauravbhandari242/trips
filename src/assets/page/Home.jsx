@@ -9,6 +9,7 @@ import Testimonials from "../Components/Homepage/Testimonials";
 import TravelPackages from "../Components/Homepage/TravelPackages";
 import Contact from "../Components/Homepage/Contact";
 
+
 export default function Home(){
     return(
         <>
@@ -23,6 +24,7 @@ export default function Home(){
       <TravelPackages />
       <Contact />
       
-        </>
+      
+        </ >
     )
 }

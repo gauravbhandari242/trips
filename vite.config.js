@@ -5,16 +5,15 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    host: true, 
+    host: "0.0.0.0",   // ✅ IMPORTANT (better than true for tunnel)
     port: 5173,
-    strictPort: true, // Agar 5173 busy ho toh error dega, port badlega nahi
+    strictPort: true,
+
     proxy: {
       '/api': {
-        target: 'http://172.20.10.8:5000', 
+        target: 'http://localhost:5000', // ✅ FIX (important change)
         changeOrigin: true,
         secure: false,
-        // Optional: path rewrite agar backend direct /api expect nahi kar raha
-        // rewrite: (path) => path.replace(/^\/api/, '') 
       }
     }
   }
