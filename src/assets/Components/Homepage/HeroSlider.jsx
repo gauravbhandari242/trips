@@ -105,14 +105,14 @@ const HeroSlider = () => {
   };
 
   return (
-    <div className="relative w-[95%] sm:w-[90%] md:w-[85%] mx-auto mt-3 sm:mt-5">
+    <div className="relative w-full sm:w-[90%] md:w-[85%] sm:mx-auto mt-3 sm:mt-5">
       {/* HORIZONTAL SLIDER */}
       <div
         ref={scrollRef}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="flex overflow-x-hidden scroll-smooth rounded-2xl sm:rounded-3xl shadow-xl"
+        className="flex overflow-x-hidden scroll-smooth sm:rounded-3xl shadow-xl"
       >
         {slides.map((slide) => (
           <div
@@ -188,22 +188,20 @@ const HeroSlider = () => {
         ))}
       </div>
 
-      {/* LEFT BUTTON — hidden on xs, small on sm, normal on md+ */}
+      {/* LEFT BUTTON — hidden on mobile, visible on sm+ */}
       <button
         onClick={prevSlide}
-        className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-10 sm:h-10 bg-black/40 hover:bg-white text-white hover:text-black backdrop-blur-sm rounded-full flex items-center justify-center transition-all duration-300 border border-white/20 shadow-md"
+        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black/40 hover:bg-white text-white hover:text-black backdrop-blur-sm rounded-full hidden sm:flex items-center justify-center transition-all duration-300 border border-white/20 shadow-md"
       >
-        <HiChevronLeft size={18} className="sm:hidden" />
-        <HiChevronLeft size={24} className="hidden sm:block" />
+        <HiChevronLeft size={24} />
       </button>
 
-      {/* RIGHT BUTTON */}
+      {/* RIGHT BUTTON — hidden on mobile, visible on sm+ */}
       <button
         onClick={nextSlide}
-        className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-10 sm:h-10 bg-[#00bcd4] hover:bg-[#0097a7] text-white rounded-full flex items-center justify-center shadow-lg transition-all duration-300"
+        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-[#00bcd4] hover:bg-[#0097a7] text-white rounded-full hidden sm:flex items-center justify-center shadow-lg transition-all duration-300"
       >
-        <HiChevronRight size={18} className="sm:hidden" />
-        <HiChevronRight size={24} className="hidden sm:block" />
+        <HiChevronRight size={24} />
       </button>
 
       {/* INDICATORS */}
