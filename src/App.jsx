@@ -19,7 +19,7 @@ import FloatingContact from "./assets/Components/FloatingContact";
 import Admin from "./assets/Components/AdminDashboard/Admin.jsx";
 import Login from "./assets/Components/AdminDashboard/Login.jsx";
 import Signup from "./assets/Components/AdminDashboard/Signup.jsx";
-import SuperAdmin from "./assets/Components/AdminDashboard/superadmin.jsx";
+import SuperAdmin from "./assets/Components/AdminDashboard/Superadmin.jsx";
 import { Navigate } from "react-router-dom";
 import { Toaster } from 'react-hot-toast';
 import ScrollToTopButton from "./assets/Components/ScrollToTopButton";
