@@ -1,3 +1,5 @@
+const _API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import toast from 'react-hot-toast';
 import React, { useState } from "react";
 import { Send, MapPin, Calendar, Users } from "lucide-react";
 
@@ -25,8 +27,7 @@ export default function CustomizedTrips() {
     setLoading(true);
 
     try {
-      // Use your backend URL (change localhost to your network IP if testing on mobile)
-      const response = await fetch("http://localhost:5000/api/enquiry", {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/enquiries`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -37,7 +38,7 @@ export default function CustomizedTrips() {
       const data = await response.json();
 
       if (data.success) {
-        alert("Trip Request Received! Our experts will call you shortly.");
+        toast.success("Trip Request Received! Our experts will call you shortly.");
         // Reset form
         setFormData({
           name: "", email: "", phone: "", destination: "",
@@ -94,7 +95,7 @@ export default function CustomizedTrips() {
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Full Name</label>
                   <input 
                     type="text" name="name" required value={formData.name}
-                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors"
+                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-slate-900"
                     placeholder="John Doe" onChange={handleChange}
                   />
                 </div>
@@ -102,7 +103,7 @@ export default function CustomizedTrips() {
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Email Address</label>
                   <input 
                     type="email" name="email" required value={formData.email}
-                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors"
+                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-slate-900"
                     placeholder="john@example.com" onChange={handleChange}
                   />
                 </div>
@@ -113,7 +114,7 @@ export default function CustomizedTrips() {
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Phone Number</label>
                   <input 
                     type="tel" name="phone" required value={formData.phone}
-                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors"
+                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-slate-900"
                     placeholder="+91 00000 00000" onChange={handleChange}
                   />
                 </div>
@@ -121,7 +122,7 @@ export default function CustomizedTrips() {
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Destination</label>
                   <input 
                     type="text" name="destination" required value={formData.destination}
-                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors"
+                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-slate-900"
                     placeholder="e.g. Bali, Ladakh" onChange={handleChange}
                   />
                 </div>
@@ -132,7 +133,7 @@ export default function CustomizedTrips() {
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Tentative Date</label>
                   <input 
                     type="date" name="date" required value={formData.date}
-                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-gray-500"
+                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-slate-900"
                     onChange={handleChange}
                   />
                 </div>
@@ -140,7 +141,7 @@ export default function CustomizedTrips() {
                   <label className="block text-xs font-bold text-gray-500 uppercase mb-2">No. of Travelers</label>
                   <select 
                     name="travelers" value={formData.travelers}
-                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-gray-500 bg-transparent"
+                    className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors text-slate-900 bg-transparent"
                     onChange={handleChange}
                   >
                     <option value="1">1 Person</option>
@@ -155,7 +156,7 @@ export default function CustomizedTrips() {
                 <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Message (Optional)</label>
                 <textarea 
                   name="message" rows="2" value={formData.message}
-                  className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors resize-none"
+                  className="w-full border-b-2 border-gray-100 focus:border-[#00A9C6] outline-none py-2 transition-colors resize-none text-slate-900"
                   placeholder="Any specific requirements?" onChange={handleChange}
                 ></textarea>
               </div>

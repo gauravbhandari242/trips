@@ -1,3 +1,5 @@
+const _API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import toast from 'react-hot-toast';
 // ================= IMPORTS =================
 import React, { useState, useEffect, useRef } from "react"; // 1. Added useRef
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,92 +27,117 @@ import {
 // ================= COMPONENT =================
 const Bali = () => {
   const [activeFilter, setActiveFilter] = useState("All");
-    const [openFaq, setOpenFaq] = useState(null);
-    const [selectedTrip, setSelectedTrip] = useState(null);
-    const [showBookingPage, setShowBookingPage] = useState(false);
-  
-    const [bookingData, setBookingData] = useState({
-      fullName: "",
-      email: "",
-      phone: "",
-      travelDate: "",
-      message: "",
+  const [openFaq, setOpenFaq] = useState(null);
+  const [selectedTrip, setSelectedTrip] = useState(null);
+  const [showBookingPage, setShowBookingPage] = useState(false);
+  const [dbTrips, setDbTrips] = useState([]);
+  const [loadingDb, setLoadingDb] = useState(true);
+
+  const [bookingData, setBookingData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    travelDate: "",
+    message: "",
+  });
+
+  const handleChange = (e) => {
+    setBookingData({
+      ...bookingData,
+      [e.target.name]: e.target.value,
     });
-  
-    const handleChange = (e) => {
-      setBookingData({
-        ...bookingData,
-        [e.target.name]: e.target.value,
-      });
+  };
+
+  const isSubmitting = useRef(false); // 2. Initialize lock
+
+  useEffect(() => {
+    if (showBookingPage) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "auto";
+    }
+
+    return () => {
+      document.body.style.overflow = "auto";
     };
-  
-    const isSubmitting = useRef(false); // 2. Initialize lock
-  
-    useEffect(() => {
-      if (showBookingPage) {
-        document.body.style.overflow = "hidden";
-      } else {
-        document.body.style.overflow = "auto";
-      }
-  
-      return () => {
-        document.body.style.overflow = "auto";
-      };
-    }, [showBookingPage]);
-  
-    const handleBooking = async (e) => {
-      e.preventDefault();
-  
-      // 3. BLOCK double-click instantly
-      if (isSubmitting.current) return;
-  
-      if (
-        !bookingData.fullName ||
-        !bookingData.email ||
-        !bookingData.phone ||
-        !bookingData.travelDate
-      ) {
-        alert("Please fill all required fields");
-        return;
-      }
-  
-      // 4. Set lock to true
-      isSubmitting.current = true;
-  
+  }, [showBookingPage]);
+
+  // Fetch Bali Packages dynamically from DB
+  useEffect(() => {
+    const getBaliTrips = async () => {
+      setLoadingDb(true);
       try {
-        const response = await fetch("http://localhost:5000/api/bookings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...bookingData,
-            tripName: selectedTrip.name,
-            tripPrice: selectedTrip.price,
-            tripLocation: selectedTrip.location,
-          }),
-        });
-  
-        let data = {};
-        try { data = await response.json(); } catch (err) { data = {}; }
-  
-        if (response.ok) {
-          alert("Booking Submitted Successfully!");
-          setBookingData({ fullName: "", email: "", phone: "", travelDate: "", message: "" });
-          setShowBookingPage(false);
-          setSelectedTrip(null);
-        } else {
-          alert(data.message || "Booking Failed");
+        const response = await fetch(`${_API}/api/trips`);
+        const result = await response.json();
+        if (result.success) {
+          const baliTrips = result.data.filter(t => 
+            (t.location && t.location.toLowerCase().includes("bali")) ||
+            (t.title && t.title.toLowerCase().includes("bali"))
+          );
+          setDbTrips(baliTrips);
         }
       } catch (error) {
-        console.log("Booking Error:", error);
-        alert("Server Error");
+        console.error("Error fetching Bali trips from DB:", error);
       } finally {
-        // 5. UNLOCK in all cases (success or failure)
-        isSubmitting.current = false;
+        setLoadingDb(false);
       }
+    };
+    getBaliTrips();
+  }, []);
+
+  const handleBooking = async (e) => {
+    e.preventDefault();
+
+    // 3. BLOCK double-click instantly
+    if (isSubmitting.current) return;
+
+    if (
+      !bookingData.fullName ||
+      !bookingData.email ||
+      !bookingData.phone ||
+      !bookingData.travelDate
+    ) {
+      toast.error("Please fill all required fields");
+      return;
     }
-  
+
+    // 4. Set lock to true
+    isSubmitting.current = true;
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/bookings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...bookingData,
+          tripName: selectedTrip.name,
+          tripPrice: selectedTrip.price,
+          tripLocation: selectedTrip.location,
+        }),
+      });
+
+      let data = {};
+      try { data = await response.json(); } catch (err) { data = {}; }
+
+      if (response.ok) {
+        toast.success("Booking Submitted Successfully!");
+        setBookingData({ fullName: "", email: "", phone: "", travelDate: "", message: "" });
+        setShowBookingPage(false);
+        setSelectedTrip(null);
+      } else {
+        toast.error(data.message || "Booking Failed");
+      }
+    } catch (error) {
+      console.log("Booking Error:", error);
+      toast.error("Server Error");
+    } finally {
+      // 5. UNLOCK in all cases (success or failure)
+      isSubmitting.current = false;
+    }
+  }
+
   // ================= PACKAGES =================
-  const packages = [
+  const staticPackages = [
     {
       id: 1,
       name: "Ubud Spiritual Retreat",
@@ -189,6 +216,20 @@ const Bali = () => {
         "Private villas, floating breakfast, romantic dinners and unforgettable honeymoon memories.",
     },
   ];
+
+  const dbMapped = dbTrips.map((t) => ({
+    id: t._id,
+    name: t.title,
+    days: t.duration || "Custom",
+    price: t.price?.toLocaleString('en-IN') || "N/A",
+    rating: 4.8,
+    category: t.category === "Weekend" ? "Spiritual" : t.category === "International" ? "Luxury" : (t.category || "Beach"),
+    location: t.location || "Bali",
+    image: t.image || t.mainImage || "/0021.jpg",
+    details: t.description || "Beautiful expedition to Bali."
+  }));
+
+  const packages = dbMapped.length > 0 ? dbMapped : staticPackages;
 
   // ================= EXPERIENCES =================
   const experiences = [
@@ -367,14 +408,7 @@ const Bali = () => {
 
         <div className="flex flex-wrap justify-center gap-3">
 
-          {[
-            "All",
-            "Beach",
-            "Spiritual",
-            "Adventure",
-            "Luxury",
-          ].map((tab) => (
-
+          {["All", ...new Set(packages.map((pkg) => pkg.category))].map((tab) => (
             <button
               key={tab}
               onClick={() =>
@@ -386,11 +420,8 @@ const Bali = () => {
                   : "bg-white border border-slate-100 text-slate-500 hover:bg-amber-50"
               }`}
             >
-
               {tab}
-
             </button>
-
           ))}
 
         </div>
@@ -404,156 +435,161 @@ const Bali = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
 
           <AnimatePresence>
+            {loadingDb && dbTrips.length === 0 ? (
+              <div className="col-span-full py-12 flex flex-col items-center justify-center bg-white rounded-3xl border border-slate-100 shadow-sm">
+                <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-3" />
+                <p className="text-slate-500 text-sm font-bold">Checking packages...</p>
+              </div>
+            ) : (
+              filteredPackages.map((pkg) => (
 
-            {filteredPackages.map((pkg) => (
+                <motion.div
+                  key={pkg.id}
+                  layout
+                  whileHover={{ y: -10 }}
+                  className="bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm hover:shadow-2xl transition-all flex flex-col"
+                >
 
-              <motion.div
-                key={pkg.id}
-                layout
-                whileHover={{ y: -10 }}
-                className="bg-white rounded-[2rem] overflow-hidden border border-slate-100 shadow-sm hover:shadow-2xl transition-all flex flex-col"
-              >
+                  {/* IMAGE */}
 
-                {/* IMAGE */}
+                  <div className="relative h-60 sm:h-72 overflow-hidden">
 
-                <div className="relative h-60 sm:h-72 overflow-hidden">
+                    <img
+                      src={pkg.image}
+                      alt={pkg.name}
+                      className="w-full h-full object-cover hover:scale-110 transition duration-700"
+                    />
 
-                  <img
-                    src={pkg.image}
-                    alt={pkg.name}
-                    className="w-full h-full object-cover hover:scale-110 transition duration-700"
-                  />
+                    <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest text-amber-600">
 
-                  <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest text-amber-600">
-
-                    {pkg.category}
-
-                  </div>
-
-                </div>
-
-                {/* CONTENT */}
-
-                <div className="p-5 md:p-7 flex flex-col flex-grow">
-
-                  <div className="flex items-center justify-between mb-5">
-
-                    <span className="text-[10px] md:text-xs font-black bg-amber-50 text-amber-700 px-3 py-2 rounded-xl">
-
-                      <Clock className="inline w-3 h-3 mr-1" />
-
-                      {pkg.days}
-
-                    </span>
-
-                    <div className="flex items-center text-sm font-black">
-
-                      <Star className="w-4 h-4 fill-current text-orange-500 mr-1" />
-
-                      {pkg.rating}
+                      {pkg.category}
 
                     </div>
 
                   </div>
 
-                  <h3 className="text-xl md:text-2xl font-black text-slate-900 mb-4">
+                  {/* CONTENT */}
 
-                    {pkg.name}
+                  <div className="p-5 md:p-7 flex flex-col flex-grow">
 
-                  </h3>
+                    <div className="flex items-center justify-between mb-5">
 
-                  <div className="flex items-center text-slate-500 text-sm mb-6">
+                      <span className="text-[10px] md:text-xs font-black bg-amber-50 text-amber-700 px-3 py-2 rounded-xl">
 
-                    <MapPin className="w-4 h-4 mr-2" />
+                        <Clock className="inline w-3 h-3 mr-1" />
 
-                    {pkg.location}
+                        {pkg.days}
+
+                      </span>
+
+                      <div className="flex items-center text-sm font-black">
+
+                        <Star className="w-4 h-4 fill-current text-orange-500 mr-1" />
+
+                        {pkg.rating}
+
+                      </div>
+
+                    </div>
+
+                    <h3 className="text-xl md:text-2xl font-black text-slate-900 mb-4">
+
+                      {pkg.name}
+
+                    </h3>
+
+                    <div className="flex items-center text-slate-500 text-sm mb-6">
+
+                      <MapPin className="w-4 h-4 mr-2" />
+
+                      {pkg.location}
+
+                    </div>
+
+                    {/* FEATURES */}
+
+                    <div className="grid grid-cols-3 gap-2 md:gap-3 mb-8">
+
+                      <div className="bg-slate-50 rounded-2xl p-3 text-center">
+
+                        <Hotel className="mx-auto w-5 h-5 text-slate-400 mb-2" />
+
+                        <p className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">
+
+                          Resort
+
+                        </p>
+
+                      </div>
+
+                      <div className="bg-slate-50 rounded-2xl p-3 text-center">
+
+                        <Utensils className="mx-auto w-5 h-5 text-slate-400 mb-2" />
+
+                        <p className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">
+
+                          Meals
+
+                        </p>
+
+                      </div>
+
+                      <div className="bg-slate-50 rounded-2xl p-3 text-center">
+
+                        <ShieldCheck className="mx-auto w-5 h-5 text-slate-400 mb-2" />
+
+                        <p className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">
+
+                          Guide
+
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                    {/* PRICE */}
+
+                    <div className="flex items-center justify-between border-t border-dashed pt-6 mt-auto">
+
+                      <div>
+
+                        <p className="text-[10px] uppercase font-black tracking-widest text-slate-400">
+
+                          Starting From
+
+                        </p>
+
+                        <h4 className="text-2xl md:text-3xl font-black text-slate-900">
+
+                          ₹{pkg.price}
+
+                        </h4>
+
+                      </div>
+
+                      {/* WORKING BUTTON */}
+
+                      <button
+                        onClick={() => {
+                          setSelectedTrip(pkg);
+                          setShowBookingPage(true);
+                        }}
+                        className="bg-amber-500 text-white p-4 rounded-2xl hover:bg-black transition-all"
+                      >
+
+                        <ArrowRight className="w-5 h-5" />
+
+                      </button>
+
+                    </div>
 
                   </div>
 
-                  {/* FEATURES */}
+                </motion.div>
 
-                  <div className="grid grid-cols-3 gap-2 md:gap-3 mb-8">
-
-                    <div className="bg-slate-50 rounded-2xl p-3 text-center">
-
-                      <Hotel className="mx-auto w-5 h-5 text-slate-400 mb-2" />
-
-                      <p className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">
-
-                        Resort
-
-                      </p>
-
-                    </div>
-
-                    <div className="bg-slate-50 rounded-2xl p-3 text-center">
-
-                      <Utensils className="mx-auto w-5 h-5 text-slate-400 mb-2" />
-
-                      <p className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">
-
-                        Meals
-
-                      </p>
-
-                    </div>
-
-                    <div className="bg-slate-50 rounded-2xl p-3 text-center">
-
-                      <ShieldCheck className="mx-auto w-5 h-5 text-slate-400 mb-2" />
-
-                      <p className="text-[9px] md:text-[10px] font-black uppercase text-slate-500">
-
-                        Guide
-
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                  {/* PRICE */}
-
-                  <div className="flex items-center justify-between border-t border-dashed pt-6 mt-auto">
-
-                    <div>
-
-                      <p className="text-[10px] uppercase font-black tracking-widest text-slate-400">
-
-                        Starting From
-
-                      </p>
-
-                      <h4 className="text-2xl md:text-3xl font-black text-slate-900">
-
-                        ₹{pkg.price}
-
-                      </h4>
-
-                    </div>
-
-                    {/* WORKING BUTTON */}
-
-                    <button
-                      onClick={() => {
-                        setSelectedTrip(pkg);
-                        setShowBookingPage(true);
-                      }}
-                      className="bg-amber-500 text-white p-4 rounded-2xl hover:bg-black transition-all"
-                    >
-
-                      <ArrowRight className="w-5 h-5" />
-
-                    </button>
-
-                  </div>
-
-                </div>
-
-              </motion.div>
-
-            ))}
-
+              ))
+            )}
           </AnimatePresence>
 
         </div>
@@ -727,159 +763,168 @@ const Bali = () => {
 
       </section>
 
-      {/* ================= BOOKING PAGE ================= */}
-
       {/* BOOKING MODAL */}
-            {showBookingPage && selectedTrip && (
-              <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-                <div className="bg-white w-full max-w-4xl rounded-[1.5rem] sm:rounded-[2rem] shadow-2xl overflow-hidden relative border border-slate-100">
-      
-                  {/* HEADER */}
-                  <div className="bg-white border-b border-slate-100 px-4 sm:px-5 py-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => {
-                          setShowBookingPage(false);
-                          setSelectedTrip(null);
-                        }}
-                        className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-cyan-500 hover:text-white flex items-center justify-center transition-all"
-                      >
-                        <ArrowLeft size={16} />
-                      </button>
-      
-                      <div>
-                        <h2 className="text-lg font-black text-slate-900">
-                          Customize Your Trip
-                        </h2>
-      
-                        <p className="text-slate-400 text-xs">
-                          Quick single step layout
-                        </p>
-                      </div>
-                    </div>
-      
-                    <span className="bg-cyan-50 text-cyan-600 border border-cyan-100 text-[10px] font-black uppercase px-3 py-1 rounded-lg">
-                      {selectedTrip.category}
-                    </span>
-                  </div>
-      
-                  {/* CONTENT */}
-                  <div className="p-4 sm:p-5 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-      
-                    {/* LEFT */}
-                    <div className="md:col-span-5">
-                      <div className="relative h-44 rounded-2xl overflow-hidden shadow-sm">
-                        <img
-                          src={selectedTrip.image}
-                          alt={selectedTrip.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-      
-                      <div className="mt-4">
-                        <h1 className="text-2xl font-black text-slate-900">
-                          {selectedTrip.name}
-                        </h1>
-      
-                        <p className="uppercase tracking-widest text-cyan-500 text-[10px] font-black mt-1">
-                          {selectedTrip.days}
-                        </p>
-      
-                        <p className="text-slate-500 text-sm mt-3 leading-relaxed">
-                          {selectedTrip.details}
-                        </p>
-                      </div>
-      
-                      <div className="pt-4 border-t border-slate-100 mt-5">
-                        <span className="text-[9px] text-slate-400 uppercase font-black tracking-wider block">
-                          Price Value
-                        </span>
-      
-                        <div className="text-3xl font-black text-slate-950">
-                          ₹{selectedTrip.price}
-                        </div>
-                      </div>
-                    </div>
-      
-                    {/* RIGHT FORM */}
-                    <form
-                      onSubmit={handleBooking}
-                      className="md:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-100"
-                    >
-                      <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider mb-4">
-                        Booking Details
-                      </h2>
-      
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="sm:col-span-2">
-                          <input
-                            type="text"
-                            name="fullName"
-                            placeholder="Full Name"
-                            value={bookingData.fullName}
-                            onChange={handleChange}
-                            className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-cyan-500 text-sm"
-                          />
-                        </div>
-      
-                        <div>
-                          <input
-                            type="email"
-                            name="email"
-                            placeholder="Email Address"
-                            value={bookingData.email}
-                            onChange={handleChange}
-                            className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-cyan-500 text-sm"
-                          />
-                        </div>
-      
-                        <div>
-                          <input
-                            type="tel"
-                            name="phone"
-                            placeholder="Phone Number"
-                            value={bookingData.phone}
-                            onChange={handleChange}
-                            className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-cyan-500 text-sm"
-                          />
-                        </div>
-      
-                        <div className="sm:col-span-2">
-                          <input
-                            type="date"
-                            name="travelDate"
-                            value={bookingData.travelDate}
-                            onChange={handleChange}
-                            className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-cyan-500 text-sm"
-                          />
-                        </div>
-      
-                        <div className="sm:col-span-2">
-                          <textarea
-                            rows="3"
-                            name="message"
-                            placeholder="Special Requirements (Optional)..."
-                            value={bookingData.message}
-                            onChange={handleChange}
-                            className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-cyan-500 text-sm resize-none"
-                          ></textarea>
-                        </div>
-      
-                        <div className="sm:col-span-2 mt-1">
-                          <button
-                            type="submit"
-                            className="w-full bg-slate-900 hover:bg-cyan-500 text-white py-3 rounded-lg font-black text-xs uppercase tracking-wider transition-all duration-300"
-                          >
-                            Confirm Booking
-                          </button>
-                        </div>
-                      </div>
-                    </form>
-                  </div>
+{showBookingPage && selectedTrip && (
+  <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto">
+
+    <div className="min-h-screen flex items-end sm:items-center justify-center">
+
+      <div className="bg-white w-full max-w-3xl rounded-t-[24px] sm:rounded-[28px] overflow-hidden shadow-2xl">
+
+        {/* HEADER */}
+        <div className="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between">
+
+          <div className="flex items-center gap-2">
+
+            <button
+              onClick={() => {
+                setShowBookingPage(false);
+                setSelectedTrip(null);
+              }}
+              className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center"
+            >
+              <ArrowLeft size={14} />
+            </button>
+
+            <div>
+              <h2 className="text-sm font-black text-slate-900">
+                Customize Trip
+              </h2>
+
+              <p className="text-[9px] text-slate-400">
+                Quick Booking
+              </p>
+            </div>
+          </div>
+
+          <span className="text-[8px] font-black uppercase px-2 py-1 rounded-md bg-cyan-50 text-cyan-600">
+            {selectedTrip.category}
+          </span>
+        </div>
+
+        {/* BODY */}
+        <div className="p-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+          {/* LEFT */}
+          <div className="lg:col-span-5">
+
+            <div className="h-28 sm:h-44 rounded-xl overflow-hidden">
+              <img
+                src={selectedTrip.image}
+                alt={selectedTrip.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div className="mt-2">
+
+              <h1 className="text-lg sm:text-2xl font-black text-slate-900 leading-tight">
+                {selectedTrip.name}
+              </h1>
+
+              <p className="text-[8px] uppercase tracking-[2px] text-cyan-500 font-black mt-1">
+                {selectedTrip.days}
+              </p>
+
+              <p className="text-[11px] text-slate-500 mt-2 leading-relaxed line-clamp-2">
+                {selectedTrip.details}
+              </p>
+
+              <div className="mt-3 pt-2 border-t border-slate-100">
+
+                <span className="text-[8px] uppercase text-slate-400 font-black tracking-wider">
+                  Starting Price
+                </span>
+
+                <div className="text-xl sm:text-2xl font-black text-slate-950">
+                  ₹{selectedTrip.price}
                 </div>
               </div>
-            )}  
+            </div>
+          </div>
 
+          {/* RIGHT */}
+          <div className="lg:col-span-7">
+
+            <form
+              onSubmit={handleBooking}
+              className="bg-slate-50 border border-slate-100 rounded-xl p-3"
+            >
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+
+                <div className="sm:col-span-2">
+                  <input
+                    type="text"
+                    name="fullName"
+                    placeholder="Full Name"
+                    value={bookingData.fullName}
+                    onChange={handleChange}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div>
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder="Email"
+                    value={bookingData.email}
+                    onChange={handleChange}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div>
+                  <input
+                    type="tel"
+                    name="phone"
+                    placeholder="Phone"
+                    value={bookingData.phone}
+                    onChange={handleChange}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <input
+                    type="date"
+                    name="travelDate"
+                    value={bookingData.travelDate}
+                    onChange={handleChange}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <textarea
+                    rows="2"
+                    name="message"
+                    placeholder="Special Requirements..."
+                    value={bookingData.message}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[11px] resize-none outline-none focus:border-cyan-500"
+                  ></textarea>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    className="w-full h-10 rounded-lg bg-slate-900 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-widest transition-all"
+                  >
+                    Confirm Booking
+                  </button>
+                </div>
+
+              </div>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+)}
       {/* ================= CTA ================= */}
 
       <section className="py-20 md:py-28 px-4">

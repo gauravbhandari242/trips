@@ -25,7 +25,7 @@ const RomanticEscapes = () => {
 
   return (
     <div className="font-sans bg-gray-50 relative">
-      <div className="max-w-[1250px] mx-auto py-10 px-6">
+      <div className="max-w-[1250px] mx-auto py-5">
         <div className="relative rounded-3xl overflow-visible p-6 pb-2">
           
           {/* Banner Section */}
@@ -40,7 +40,7 @@ const RomanticEscapes = () => {
                 <h1 className="text-xl sm:text-xl md:text-3xl font-extrabold tracking-tight">
                   Romantic Escapes
                 </h1>
-                <p className="mt-2 text-base sm:text-base md:text-xl font-light">
+                <p className="mt-0 text-base sm:text-base md:text-xl font-light">
                   Where Forever Begins... Together!
                 </p>
                 <button 
@@ -54,7 +54,7 @@ const RomanticEscapes = () => {
           </div>
 
           {/* Slider Section */}
-          <section className="relative w-full -mt-30 z-10 px-4">
+          <section className="relative w-full -mt-30 z-10 px-2">
             <Swiper
               // Error Fix: check if navigation exists before access
               onBeforeInit={(swiper) => {

@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
+import { User, ShieldCheck, LogOut } from "lucide-react";
+import UserAuthModal from './UserAuthModal';
+
 import { 
   ChevronDown, Search, X, Menu, Phone, Calendar, 
   CreditCard, Users, Info, FileText, MapPin, Mountain
@@ -8,6 +11,8 @@ import {
 export default function Navbar() {
   const navigate = useNavigate();
   const suggestionRef = useRef(null); 
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith('/admin') || pathname.startsWith('/superadmin');
   
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -18,6 +23,45 @@ export default function Navbar() {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [adminUser, setAdminUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+
+  useEffect(() => {
+    const checkUser = () => {
+      const saved = localStorage.getItem('adminUser');
+      if (saved) {
+        try {
+          setAdminUser(JSON.parse(saved));
+        } catch (e) {
+          setAdminUser(null);
+        }
+      } else {
+        setAdminUser(null);
+      }
+    };
+    checkUser();
+
+    const interval = setInterval(checkUser, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Check for logged-in regular user
+  useEffect(() => {
+    const checkCurrentUser = () => {
+      const saved = localStorage.getItem('currentUser');
+      const token = localStorage.getItem('userToken');
+      if (saved && token) {
+        try { setCurrentUser(JSON.parse(saved)); } catch { setCurrentUser(null); }
+      } else {
+        setCurrentUser(null);
+      }
+    };
+    checkCurrentUser();
+    const interval = setInterval(checkCurrentUser, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Dynamic Backend URL check for production deployment
   const BACKEND_URL = window.location.hostname === "localhost" 
@@ -64,14 +108,23 @@ export default function Navbar() {
           
           const result = await res.json();
           let dynamicMatches = [];
-          if (result.success && Array.with) {
+          if (result.success && result.data) {
             dynamicMatches = result.data;
           }
 
-          setSuggestions([...staticMatches, ...dynamicMatches].slice(0, 8));
+          // Static destinations ALWAYS show if query matches.
+          // Dynamic DB trips are deduplicated: hide only if exact title match with a static.
+          const staticTitles = new Set(staticMatches.map(s => s.title.toLowerCase()));
+          const uniqueDynamic = dynamicMatches.filter(dynItem =>
+            !staticTitles.has((dynItem.title || "").toLowerCase())
+          );
+
+          setSuggestions([...staticMatches, ...uniqueDynamic].slice(0, 8));
           setShowSuggestions(true);
         } catch (err) {
           console.error("Search API sync failed, using static fallback", err);
+          
+          // Fallback static filtering (if API fails but we have static list)
           setSuggestions(staticMatches); 
         } finally {
           setIsLoading(false);
@@ -122,7 +175,7 @@ export default function Navbar() {
 
   const desktopTopLinks = [
     { name: "Luxury Experiences", path: "/luxury" },
-    { name: "Upcoming Trips", path: "/upcoming", icon: <Calendar className="w-4 h-4 text-cyan-500 transition-transform group-hover:scale-110" /> },
+    { name: "Upcoming Trips", path: "/upcoming-expeditions", icon: <Calendar className="w-4 h-4 text-cyan-500 transition-transform group-hover:scale-110" /> },
     { name: "Corporate Tours", path: "/corporateTours" },
     { name: "Blogs", path: "/blogsPage" },
     { name: "About Us", path: "/aboutUs" },
@@ -137,23 +190,25 @@ export default function Navbar() {
     { name: "Events & Festivals", badge: "NEW", path: "/eventsFestivalsPage" },
     { name: "Weekend Getaways", path: "/weekendGetawaysPage" },
     { name: "Luxury Experiences", path: "/luxury", icon: <Info className="w-4 h-4 text-cyan-500" /> },
-    { name: "Upcoming Trips", path: "/upcoming", icon: <Calendar className="w-4 h-4 text-cyan-500" /> },
+    { name: "Upcoming Trips", path: "/upcoming-expeditions", icon: <Calendar className="w-4 h-4 text-cyan-500" /> },
     { name: "Corporate Tours", path: "/corporateTours", icon: <Users className="w-4 h-4 text-cyan-500" /> },
     { name: "Blogs", path: "/blogsPage", icon: <FileText className="w-4 h-4 text-cyan-500" /> },
     { name: "Payments", path: "/payments", icon: <CreditCard className="w-4 h-4 text-cyan-500" /> },
     { name: "About Us", path: "/aboutUs", icon: <Info className="w-4 h-4 text-cyan-500" /> },
   ];
 
+  // ── Dropdown data (static) ──
   const dropdownData = {
     "International Trips": ["Europe", "Thailand", "Bali", "Vietnam", "Dubai", "Singapore"],
     "India Trips": ["Manali", "Ladakh", "Sikkim", "Goa", "Rajasthan", "Kerala"],
     "Group Tours": ["Spiti Expedition", "Meghalaya Adventure", "Kashmir Summer"],
   };
 
+
   return (
-    <nav className="relative z-50 font-sans w-full bg-white select-none antialiased shadow-sm">
+    <nav className="relative z-[9999] font-sans w-full bg-white select-none antialiased shadow-sm">
       {/* --- TOP BAR --- */}
-      <div className="bg-[#00A9C6] lg:bg-white text-white lg:text-gray-700 px-4 sm:px-6 md:px-8 lg:px-12 py-3 flex items-center justify-between relative z-30 h-14 lg:h-20 transition-colors duration-300">
+      <div className="bg-[#00A9C6] lg:bg-white text-white lg:text-gray-700 px-4 sm:px-6 md:px-8 lg:px-12 py-3 flex items-center justify-between relative z-[1000] h-14 lg:h-20 transition-colors duration-300">
         
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2 flex-shrink-0 group">
@@ -225,10 +280,69 @@ export default function Navbar() {
             {isSearchOpen ? <X className="w-5 h-5 text-white" /> : <Search className="w-5 h-5 text-white" />}
           </button>
           
-          {/* Desktop Call Badge */}
-          <a href="tel:+918595650016" className="hidden lg:flex items-center gap-2 border-2 border-cyan-400 text-cyan-500 px-4 py-1.5 rounded-full text-[12px] font-black cursor-pointer hover:bg-cyan-500 hover:text-white transition-all duration-300 active:scale-95 shadow-sm shadow-cyan-100">
-            <Phone className="w-3.5 h-3.5 fill-current" /> +91-8595650016
-          </a>
+          {/* Desktop Login / Dashboard / User Buttons */}
+          {!isAdminRoute && (
+            <>
+              {/* Admin Panel button if admin is logged in */}
+              {adminUser && adminUser.role === 'admin' && (
+                <Link
+                  to="/admin"
+                  className="hidden lg:flex items-center gap-2 bg-[#00bcd4] text-white border border-[#00bcd4] px-4 py-1.5 rounded-full text-[12px] font-black hover:bg-[#00acc1] transition-all duration-300 active:scale-95 shadow-lg shadow-cyan-500/20"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-yellow-300" />
+                  Admin Panel
+                </Link>
+              )}
+
+              {/* User avatar + dropdown if logged in */}
+              {currentUser ? (
+                <div className="hidden lg:block relative">
+                  <button
+                    onClick={() => setShowUserMenu(!showUserMenu)}
+                    className="flex items-center gap-2 border-2 border-cyan-400 px-3 py-1 rounded-full text-[12px] font-black transition-all duration-300 active:scale-95 bg-cyan-500/10 text-cyan-600 hover:bg-cyan-500/20 cursor-pointer"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-cyan-500 flex items-center justify-center text-white text-[10px] font-black">
+                      {currentUser.name?.charAt(0)?.toUpperCase()}
+                    </div>
+                    {currentUser.name?.split(' ')[0]}
+                  </button>
+                  {showUserMenu && (
+                    <div className="absolute top-[120%] right-0 w-48 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50">
+                      <Link to="/profile" onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-gray-700 hover:bg-cyan-50 hover:text-cyan-600 transition">
+                        <User className="w-3.5 h-3.5" /> My Profile
+                      </Link>
+                      <Link to="/profile" onClick={() => setShowUserMenu(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-gray-700 hover:bg-cyan-50 hover:text-cyan-600 transition">
+                        <ShieldCheck className="w-3.5 h-3.5" /> My Bookings
+                      </Link>
+                      <hr className="my-1 border-gray-100" />
+                      <button onClick={() => {
+                        localStorage.removeItem('userToken');
+                        localStorage.removeItem('currentUser');
+                        setCurrentUser(null);
+                        setShowUserMenu(false);
+                        window.location.reload();
+                      }} className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-red-500 hover:bg-red-50 w-full cursor-pointer transition">
+                        <LogOut className="w-3.5 h-3.5" /> Logout
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* Show Login button if no user is logged in */
+                !adminUser && (
+                  <button
+                    onClick={() => navigate("/admin/login")}
+                    className="hidden lg:flex items-center gap-2 border-2 border-cyan-400 text-cyan-500 px-4 py-1.5 rounded-full text-[12px] font-black hover:bg-cyan-500 hover:text-white transition-all duration-300 active:scale-95 shadow-sm shadow-cyan-100 cursor-pointer"
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    Login
+                  </button>
+                )
+              )}
+            </>
+          )}
 
           {/* Global Sidebar Opener Mobile/Tablet Toggle */}
           <button onClick={() => setIsMenuOpen(true)} className="lg:hidden focus:outline-none p-1 hover:bg-white/10 rounded-lg active:scale-95 transition-all">
@@ -237,39 +351,58 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* --- RESPONSIVE MOBILE SEARCH COMPONENT --- */}
-      {isSearchOpen && (
-        <div className="lg:hidden bg-white px-4 py-3 border-b border-gray-100 animate-in slide-in-from-top duration-300 relative z-20 shadow-md" ref={suggestionRef}>
-          <div className="relative">
+      {/* --- MOBILE SEARCH OVERLAY — slides DOWN from above navbar --- */}
+      <div
+        className={`lg:hidden fixed left-0 right-0 z-[10000] transition-all duration-300 ease-in-out ${
+          isSearchOpen
+            ? "top-0 opacity-100 pointer-events-auto"
+            : "-top-28 opacity-0 pointer-events-none"
+        }`}
+        ref={suggestionRef}
+      >
+        {/* Backdrop */}
+        {isSearchOpen && (
+          <div
+            className="fixed inset-0 bg-black/40 z-[-1]"
+            onClick={() => { setIsSearchOpen(false); setShowSuggestions(false); }}
+          />
+        )}
+
+        {/* Search Panel */}
+        <div className="bg-white shadow-2xl border-b-2 border-cyan-400 px-4 py-4">
+          <div className="relative flex items-center gap-2">
+            <Search className="absolute left-4 w-4 h-4 text-cyan-500 pointer-events-none" />
             <input
               type="text"
-              autoFocus
+              autoFocus={isSearchOpen}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearch}
               onFocus={() => searchQuery.length > 0 && setShowSuggestions(true)}
-              placeholder="Search destinations..."
-              className="w-full bg-gray-50 rounded-xl py-2.5 px-4 pr-10 text-sm outline-none focus:ring-2 focus:ring-cyan-400/20 text-gray-800 border border-gray-100"
+              placeholder="Where do you want to go?"
+              className="w-full bg-gray-50 rounded-full py-3 pl-10 pr-12 text-sm outline-none focus:ring-2 focus:ring-cyan-400/30 text-gray-800 border border-gray-200 focus:border-cyan-400 transition-all"
             />
-            <Search 
-              className="absolute right-3 top-3.5 w-4 h-4 text-gray-400 cursor-pointer active:scale-90 transition-transform" 
-              onClick={(e) => handleSearch(e)}
-            />
+            <button
+              onClick={() => { setIsSearchOpen(false); setSearchQuery(""); setShowSuggestions(false); }}
+              className="absolute right-3 p-1 rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"
+            >
+              <X className="w-4 h-4 text-gray-500" />
+            </button>
           </div>
 
-          {/* Mobile Overlay Suggestions List */}
+          {/* Suggestions dropdown */}
           {showSuggestions && (
-            <div className="absolute top-full left-0 w-full bg-white shadow-2xl border-t border-gray-100 overflow-hidden py-1 z-50 max-h-[50vh] overflow-y-auto animate-in fade-in duration-200">
+            <div className="mt-2 bg-white rounded-2xl border border-gray-100 shadow-xl overflow-hidden max-h-[55vh] overflow-y-auto">
               {isLoading ? (
                 <div className="px-5 py-4 text-gray-400 text-xs italic text-center flex items-center justify-center gap-2">
                   <div className="w-3 h-3 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-                  Searching...
+                  Searching destinations...
                 </div>
               ) : suggestions.length > 0 ? (
                 suggestions.map((item) => (
-                  <div 
-                    key={item._id} 
-                    onMouseDown={(e) => handleSearch(e, item)} 
+                  <div
+                    key={item._id}
+                    onMouseDown={(e) => handleSearch(e, item)}
                     className="px-5 py-3.5 hover:bg-cyan-50 active:bg-cyan-100 cursor-pointer flex items-center gap-3 border-b border-gray-50 last:border-0 transition-colors"
                   >
                     <MapPin className={`w-4 h-4 flex-shrink-0 ${item.isStatic ? 'text-amber-500' : 'text-gray-300'}`} />
@@ -285,10 +418,10 @@ export default function Navbar() {
             </div>
           )}
         </div>
-      )}
+      </div>
 
       {/* --- DESKTOP CATEGORY BAR --- */}
-      <div className="hidden lg:block bg-[#00A9C6] text-white relative z-20 shadow-md">
+      <div className="hidden lg:block bg-[#00A9C6] text-white relative z-[999] shadow-md">
         <div className="flex justify-center gap-2 xl:gap-4 text-[14px] font-bold">
           {mobileLinks.slice(0, 3).concat([{name: "Gift Cards", path: "/giftCards"}, {name: "Events & Festivals", path: "/eventsFestivalsPage"}, {name: "Weekend Getaways", path: "/weekendGetawaysPage"}]).map((link, i) => (
             <div
@@ -308,13 +441,17 @@ export default function Navbar() {
                 </Link>
               )}
 
-              {/* Smooth Cascading Dropdown Container */}
+              {/* Dropdown per item */}
               {link.hasRows && (
-                <div className={`absolute top-full left-0 w-64 bg-white shadow-2xl rounded-b-xl py-2 text-gray-700 border-t-2 border-cyan-500 transition-all duration-300 origin-top transform ${activeHover === link.name ? "opacity-100 translate-y-0 visible" : "opacity-0 -translate-y-2 invisible pointer-events-none"}`}>
+                <div className={`absolute top-full left-0 w-64 bg-white shadow-2xl rounded-b-xl py-2 text-gray-700 border-t-2 border-cyan-500 transition-all duration-300 origin-top transform ${
+                  activeHover === link.name
+                    ? "opacity-100 translate-y-0 visible"
+                    : "opacity-0 -translate-y-2 invisible pointer-events-none"
+                } z-[9999]`}>
                   {dropdownData[link.name]?.map((subItem) => (
-                    <Link 
-                      key={subItem} 
-                      to={pathMap[subItem] || "#"} 
+                    <Link
+                      key={subItem}
+                      to={pathMap[subItem] || `/tripsPage?search=${encodeURIComponent(subItem)}`}
                       className="block px-6 py-2.5 hover:bg-cyan-50 hover:text-cyan-600 text-[13px] font-bold transition-colors duration-200"
                       onClick={() => setActiveHover(null)}
                     >
@@ -365,7 +502,7 @@ export default function Navbar() {
                       {dropdownData[link.name].map((sub) => (
                         <Link 
                           key={sub} 
-                          to={pathMap[sub] || "#"} 
+                          to={pathMap[sub] || `/tripsPage?search=${encodeURIComponent(sub)}`} 
                           onClick={() => setIsMenuOpen(false)}
                           className="block px-6 py-2.5 text-xs text-gray-600 font-bold hover:text-cyan-600 hover:bg-cyan-50/50 transition-colors"
                         >
@@ -392,13 +529,49 @@ export default function Navbar() {
         </div>
 
         {/* Global Standalone Mobile Footer Trigger */}
-        <div className="p-4 border-t bg-gray-50/90 shadow-inner">
+        <div className="p-4 border-t bg-gray-50/90 shadow-inner space-y-2">
+          {/* Mobile user login/profile button */}
+          {currentUser ? (
+            <div className="flex items-center gap-3 mb-2">
+              <Link to="/profile" onClick={() => setIsMenuOpen(false)}
+                className="flex-1 flex items-center gap-3 bg-cyan-50 text-cyan-700 py-3 rounded-xl font-black justify-center transition-all text-sm">
+                <div className="w-7 h-7 rounded-full bg-cyan-500 flex items-center justify-center text-white text-xs font-black">
+                  {currentUser.name?.charAt(0)?.toUpperCase()}
+                </div>
+                My Profile
+              </Link>
+              <button onClick={() => {
+                localStorage.removeItem('userToken');
+                localStorage.removeItem('currentUser');
+                setCurrentUser(null);
+                setIsMenuOpen(false);
+                window.location.reload();
+              }} className="p-3 rounded-xl bg-red-50 text-red-500 transition cursor-pointer">
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            !adminUser && (
+              <button onClick={() => { navigate("/admin/login"); setIsMenuOpen(false); }}
+                className="w-full flex items-center gap-3 bg-cyan-50 text-cyan-700 py-3 rounded-xl font-black justify-center transition-all text-sm mb-2 cursor-pointer">
+                <User className="w-4 h-4" />
+                Login / Sign Up
+              </button>
+            )
+          )}
           <a href="tel:+918595650016" className="flex items-center gap-3 text-white bg-[#00A9C6] active:bg-cyan-600 active:scale-98 py-3.5 rounded-xl font-black justify-center transition-all shadow-lg shadow-cyan-500/20">
             <Phone className="w-4 h-4 fill-current animate-bounce" />
             <span className="text-xs tracking-widest uppercase">+91-8595650016</span>
           </a>
         </div>
       </div>
+
+      {/* User Auth Modal */}
+      <UserAuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        onSuccess={(user) => setCurrentUser(user)}
+      />
     </nav>
   );
 }

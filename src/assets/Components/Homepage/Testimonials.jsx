@@ -25,13 +25,19 @@ const Testimonials = () => {
       videoUrl: "mixkit-beautiful-sunset-on-a-bay-from-above-4999-hd-ready.mp4",
       logo: "/ooo.jpg",
     },
+    {
+      id: 3,
+      title: "Meghalaya Backpacking Trip | Life at WanderOn",
+      videoUrl: "mixkit-beautiful-sunset-on-a-bay-from-above-4999-hd-ready.mp4",
+      logo: "/ooo.jpg",
+    },
     // ... rest of your data
   ];
 
   return (
     <div className="bg-gray-50 py-10 px-4 md:px-0">
       <div className="relative w-full max-w-4xl mx-auto">
-        
+
         {/* Navigation Arrows - Fixed for Responsiveness */}
         {/* Left Arrow: Hidden on tiny screens, inside on mobile, outside on desktop */}
         <button
@@ -50,7 +56,7 @@ const Testimonials = () => {
               prevEl,
               nextEl,
             }}
-            pagination={{ 
+            pagination={{
               clickable: true,
               dynamicBullets: true // Makes dots look better on mobile
             }}
@@ -61,7 +67,7 @@ const Testimonials = () => {
             {testimonialData.map((item) => (
               <SwiperSlide key={item.id}>
                 <div className="p-3 md:p-6 pb-14 md:pb-16">
-                  
+
                   {/* Responsive Video Container */}
                   <div className="relative aspect-video rounded-xl overflow-hidden bg-black shadow-inner">
                     <iframe
@@ -76,9 +82,9 @@ const Testimonials = () => {
                   {/* Header/Info Section - Responsive text and spacing */}
                   <div className="mt-4 md:mt-6 flex items-center gap-3 md:gap-5 px-1">
                     <div className="w-10 h-10 md:w-14 md:h-14 bg-gray-50 rounded-full p-2 flex-shrink-0 flex items-center justify-center border border-gray-100">
-                      <img 
-                        src={item.logo} 
-                        alt="WanderOn Logo" 
+                      <img
+                        src={item.logo}
+                        alt="WanderOn Logo"
                         className="w-full h-full object-contain"
                       />
                     </div>

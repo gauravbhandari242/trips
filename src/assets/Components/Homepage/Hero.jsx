@@ -50,7 +50,7 @@ const Hero = () => {
         playsInline
         className="absolute top-1/2 left-1/2 min-w-full min-h-full -translate-x-1/2 -translate-y-1/2 object-cover z-[-1]"
       >
-        <source src="/public/1409-147170113_medium.mp4" type="video/mp4" />
+        <source src="/1409-147170113_medium.mp4" type="video/mp4" />
       </video>
 
       {/* 2. Custom Gradient Vignette Overlay to maintain visibility */}

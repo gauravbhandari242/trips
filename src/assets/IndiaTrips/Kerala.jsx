@@ -1,3 +1,5 @@
+const _API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import toast from 'react-hot-toast';
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -5,7 +7,7 @@ import {
   Palmtree, Camera, Coffee, ShieldCheck,
   Zap, ChevronDown, Waves,
   ShoppingBag, Sun, Anchor, Heart, Droplets, Leaf,
-  ArrowLeft   // ✅ ADD THIS
+  ArrowLeft
 } from "lucide-react";
 
 const Kerala = () => {
@@ -35,6 +37,9 @@ const Kerala = () => {
       message: "",
     });
 
+  const [dbTrips, setDbTrips] = useState([]);
+  const [loadingDb, setLoadingDb] = useState(true);
+
   const isSubmitting = useRef(false);
 
   useEffect(() => {
@@ -51,6 +56,29 @@ const Kerala = () => {
         "auto";
     };
   }, [showBookingPage]);
+
+  // Fetch Kerala Packages dynamically from DB
+  useEffect(() => {
+    const getKeralaTrips = async () => {
+      setLoadingDb(true);
+      try {
+        const response = await fetch(`${_API}/api/trips`);
+        const result = await response.json();
+        if (result.success) {
+          const keralaTrips = result.data.filter(t => 
+            (t.location && t.location.toLowerCase().includes("kerala")) ||
+            (t.title && t.title.toLowerCase().includes("kerala"))
+          );
+          setDbTrips(keralaTrips);
+        }
+      } catch (error) {
+        console.error("Error fetching Kerala trips from DB:", error);
+      } finally {
+        setLoadingDb(false);
+      }
+    };
+    getKeralaTrips();
+  }, []);
 
   const handleChange = (e) => {
     setBookingData({
@@ -70,9 +98,7 @@ const Kerala = () => {
       !bookingData.phone ||
       !bookingData.travelDate
     ) {
-      alert(
-        "Please fill all required fields"
-      );
+      toast.error("Please fill all required fields");
       return;
     }
 
@@ -80,7 +106,7 @@ const Kerala = () => {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/bookings",
+        `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/bookings`,
         {
           method: "POST",
 
@@ -113,9 +139,7 @@ const Kerala = () => {
       }
 
       if (response.ok) {
-        alert(
-          "Booking Submitted Successfully!"
-        );
+        toast.success("Booking Submitted Successfully!");
 
         setBookingData({
           fullName: "",
@@ -140,7 +164,7 @@ const Kerala = () => {
         error
       );
 
-      alert("Server Error");
+      toast.error("Server Error");
     } finally {
       isSubmitting.current = false;
     }
@@ -148,7 +172,7 @@ const Kerala = () => {
 
 
   // Added More Cards inside the packages array
-  const packages = [
+  const staticPackages = [
     {
       id: 1,
       name: "Alleppey Houseboat Stay",
@@ -195,6 +219,20 @@ const Kerala = () => {
       img: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=1000&auto=format&fit=crop"
     }
   ];
+
+  const dbMapped = dbTrips.map((t) => ({
+    id: t._id,
+    name: t.title,
+    days: t.duration || "Custom",
+    price: t.price?.toLocaleString('en-IN') || "N/A",
+    rating: 4.8,
+    category: t.category === "Weekend" ? "Adventure" : t.category === "International" ? "Leisure" : (t.category || "Nature"),
+    img: t.image || t.mainImage || "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=2000&auto=format&fit=crop",
+    description: t.description || "Authentic expedition to Kerala.",
+    includes: ["Hotel Stay", "Sightseeing", "Transfers"]
+  }));
+
+  const packages = dbMapped.length > 0 ? dbMapped : staticPackages;
 
   const faqs = [
     {
@@ -321,7 +359,7 @@ const Kerala = () => {
         <div className="text-center mb-10 md:mb-16">
           <h2 className="text-2xl md:text-5xl font-black text-slate-900 mb-4 tracking-tight">Curated <span className="text-emerald-700 italic">Experiences</span></h2>
           <div className="flex flex-wrap justify-center gap-3">
-            {["All", "Leisure", "Nature", "Adventure"].map(cat => (
+            {["All", ...new Set(packages.map((pkg) => pkg.category))].map(cat => (
               <button
                 key={cat}
                 onClick={() => setActiveFilter(cat)}
@@ -335,49 +373,56 @@ const Kerala = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
-          <AnimatePresence mode="popLayout">
-            {filteredPackages.map((pkg) => (
-              <motion.div layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} key={pkg.id}
-                className="group bg-white rounded-[2rem] md:rounded-[3rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100">
-                <div className="h-64 relative overflow-hidden">
-                  <img src={pkg.img} alt={pkg.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
-                  <div className="absolute top-6 left-6 bg-emerald-600 text-white px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest">
-                    {pkg.category}
-                  </div>
-                </div>
-                <div className="p-8">
-                  <div className="flex justify-between items-center mb-4">
-                    <span className="text-[10px] font-black text-emerald-800 bg-emerald-50 px-3 py-1 rounded-lg">
-                      <Clock className="w-3.5 h-3.5 inline mr-1" /> {pkg.days}
-                    </span>
-                    <div className="flex items-center text-sm font-black text-slate-800">
-                      <Star className="w-4 h-4 text-emerald-500 fill-current mr-1" /> {pkg.rating}
+          {loadingDb && dbTrips.length === 0 ? (
+            <div className="col-span-full py-12 flex flex-col items-center justify-center bg-white rounded-3xl border border-slate-100 shadow-sm">
+              <div className="w-8 h-8 border-4 border-emerald-950 border-t-transparent rounded-full animate-spin mb-3" />
+              <p className="text-slate-500 text-sm font-bold">Checking packages...</p>
+            </div>
+          ) : (
+            <AnimatePresence mode="popLayout">
+              {filteredPackages.map((pkg) => (
+                <motion.div layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} key={pkg.id}
+                  className="group bg-white rounded-[2rem] md:rounded-[3rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100">
+                  <div className="h-64 relative overflow-hidden">
+                    <img src={pkg.img} alt={pkg.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                    <div className="absolute top-6 left-6 bg-emerald-600 text-white px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest">
+                      {pkg.category}
                     </div>
                   </div>
-                  <h3 className="text-xl font-black text-slate-900 mb-6 group-hover:text-emerald-700 transition-colors h-[56px] line-clamp-2">{pkg.name}</h3>
-                  <div className="flex items-center justify-between pt-6 border-t border-dashed border-slate-100">
-                    <div>
-                      <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Starting Price</p>
-                      <p className="text-2xl font-black text-slate-900">₹{pkg.price}</p>
+                  <div className="p-8">
+                    <div className="flex justify-between items-center mb-4">
+                      <span className="text-[10px] font-black text-emerald-800 bg-emerald-50 px-3 py-1 rounded-lg">
+                        <Clock className="w-3.5 h-3.5 inline mr-1" /> {pkg.days}
+                      </span>
+                      <div className="flex items-center text-sm font-black text-slate-800">
+                        <Star className="w-4 h-4 text-emerald-500 fill-current mr-1" /> {pkg.rating}
+                      </div>
                     </div>
-                    <button
-                      onClick={() => {
-                        setSelectedTrip({
-                          ...pkg,
-                          image: pkg.img,
-                          details: pkg.description,
-                        });
-                        setShowBookingPage(true);
-                      }}
-                      className="bg-sky-800 hover:bg-emerald-600 text-white p-2.5 md:p-3 rounded-xl transition-all shadow-md"
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                    <h3 className="text-xl font-black text-slate-900 mb-6 group-hover:text-emerald-700 transition-colors h-[56px] line-clamp-2">{pkg.name}</h3>
+                    <div className="flex items-center justify-between pt-6 border-t border-dashed border-slate-100">
+                      <div>
+                        <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Starting Price</p>
+                        <p className="text-2xl font-black text-slate-900">₹{pkg.price}</p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setSelectedTrip({
+                            ...pkg,
+                            image: pkg.img,
+                            details: pkg.description || "Beautiful expedition to Kerala.",
+                          });
+                          setShowBookingPage(true);
+                        }}
+                        className="bg-sky-800 hover:bg-emerald-600 text-white p-2.5 md:p-3 rounded-xl transition-all shadow-md"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          )}
         </div>
 
         {/* --- FAQ / TRAVEL TIPS --- */}
@@ -415,156 +460,162 @@ const Kerala = () => {
 
       {/* BOOKING MODAL */}
       {showBookingPage && selectedTrip && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white w-full max-w-4xl rounded-[1.5rem] sm:rounded-[2rem] shadow-2xl overflow-hidden relative border border-slate-100 max-h-[95vh] overflow-y-auto">
-
-            {/* HEADER */}
-            <div className="bg-white border-b border-slate-100 px-4 sm:px-5 py-3 flex items-center justify-between sticky top-0 z-10">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => {
-                    setShowBookingPage(false);
-                    setSelectedTrip(null);
-                  }}
-                  className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition-all"
-                >
-                  <ArrowLeft size={16} />
-                </button>
-
-                <div>
-                  <h2 className="text-lg font-black text-slate-900">
-                    Customize Your Trip
-                  </h2>
-
-                  <p className="text-slate-400 text-xs">
-                    Quick single step layout
-                  </p>
-                </div>
-              </div>
-
-              <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-black uppercase px-3 py-1 rounded-lg">
-                {selectedTrip.category}
-              </span>
-            </div>
-
-            {/* CONTENT */}
-            <div className="p-4 sm:p-5 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-
-              {/* LEFT */}
-              <div className="md:col-span-5">
-                <div className="relative h-44 rounded-2xl overflow-hidden shadow-sm">
-                  <img
-                    src={selectedTrip.image}
-                    alt={selectedTrip.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                <div className="mt-4">
-                  <h1 className="text-2xl font-black text-slate-900">
-                    {selectedTrip.name}
-                  </h1>
-
-                  <p className="uppercase tracking-widest text-emerald-600 text-[10px] font-black mt-1">
-                    {selectedTrip.days}
-                  </p>
-
-                  <p className="text-slate-500 text-sm mt-3 leading-relaxed">
-                    {selectedTrip.details}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 mt-5">
-                  <span className="text-[9px] text-slate-400 uppercase font-black tracking-wider block">
-                    Price Value
-                  </span>
-
-                  <div className="text-3xl font-black text-slate-950">
-                    ₹{selectedTrip.price}
-                  </div>
-                </div>
-              </div>
-
-              {/* RIGHT FORM */}
-              <form
-                onSubmit={handleBooking}
-                className="md:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-100"
-              >
-                <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider mb-4">
-                  Booking Details
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-
-                  <div className="sm:col-span-2">
-                    <input
-                      type="text"
-                      name="fullName"
-                      placeholder="Full Name"
-                      value={bookingData.fullName}
-                      onChange={handleChange}
-                      required
-                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
-                    />
-                  </div>
-
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto">
+      
+          <div className="min-h-screen flex items-end sm:items-center justify-center">
+      
+            <div className="bg-white w-full max-w-3xl rounded-t-[24px] sm:rounded-[28px] overflow-hidden shadow-2xl">
+      
+              {/* HEADER */}
+              <div className="px-3 py-2.5 border-b border-slate-100 flex items-center justify-between">
+      
+                <div className="flex items-center gap-2">
+      
+                  <button
+                    onClick={() => {
+                      setShowBookingPage(false);
+                      setSelectedTrip(null);
+                    }}
+                    className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center"
+                  >
+                    <ArrowLeft size={14} />
+                  </button>
+      
                   <div>
-                    <input
-                      type="email"
-                      name="email"
-                      placeholder="Email Address"
-                      value={bookingData.email}
-                      onChange={handleChange}
-                      required
-                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
-                    />
+                    <h2 className="text-sm font-black text-slate-900">
+                      Customize Trip
+                    </h2>
+      
+                    <p className="text-[9px] text-slate-400">
+                      Quick Booking
+                    </p>
                   </div>
-
-                  <div>
-                    <input
-                      type="tel"
-                      name="phone"
-                      placeholder="Phone Number"
-                      value={bookingData.phone}
-                      onChange={handleChange}
-                      required
-                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <input
-                      type="date"
-                      name="travelDate"
-                      value={bookingData.travelDate}
-                      onChange={handleChange}
-                      required
-                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <textarea
-                      rows="3"
-                      name="message"
-                      placeholder="Special Requirements (Optional)..."
-                      value={bookingData.message}
-                      onChange={handleChange}
-                      className="w-full border border-slate-200 bg-white rounded-lg px-3 py-3 outline-none focus:border-emerald-500 text-sm resize-none"
-                    ></textarea>
-                  </div>
-
-                  <div className="sm:col-span-2 mt-1">
-                    <button
-                      type="submit"
-                      className="w-full bg-slate-900 hover:bg-emerald-600 text-white py-3 rounded-lg font-black text-xs uppercase tracking-wider transition-all duration-300"
-                    >
-                      Confirm Booking
-                    </button>
-                  </div>
-
                 </div>
-              </form>
+      
+                <span className="text-[8px] font-black uppercase px-2 py-1 rounded-md bg-cyan-50 text-cyan-600">
+                  {selectedTrip.category}
+                </span>
+              </div>
+      
+              {/* BODY */}
+              <div className="p-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+      
+                {/* LEFT */}
+                <div className="lg:col-span-5">
+      
+                  <div className="h-28 sm:h-44 rounded-xl overflow-hidden">
+                    <img
+                      src={selectedTrip.image}
+                      alt={selectedTrip.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+      
+                  <div className="mt-2">
+      
+                    <h1 className="text-lg sm:text-2xl font-black text-slate-900 leading-tight">
+                      {selectedTrip.name}
+                    </h1>
+      
+                    <p className="text-[8px] uppercase tracking-[2px] text-cyan-500 font-black mt-1">
+                      {selectedTrip.days}
+                    </p>
+      
+                    <p className="text-[11px] text-slate-500 mt-2 leading-relaxed line-clamp-2">
+                      {selectedTrip.details}
+                    </p>
+      
+                    <div className="mt-3 pt-2 border-t border-slate-100">
+      
+                      <span className="text-[8px] uppercase text-slate-400 font-black tracking-wider">
+                        Starting Price
+                      </span>
+      
+                      <div className="text-xl sm:text-2xl font-black text-slate-950">
+                        ₹{selectedTrip.price}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+      
+                {/* RIGHT */}
+                <div className="lg:col-span-7">
+      
+                  <form
+                    onSubmit={handleBooking}
+                    className="bg-slate-50 border border-slate-100 rounded-xl p-3"
+                  >
+      
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      
+                      <div className="sm:col-span-2">
+                        <input
+                          type="text"
+                          name="fullName"
+                          placeholder="Full Name"
+                          value={bookingData.fullName}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                        />
+                      </div>
+      
+                      <div>
+                        <input
+                          type="email"
+                          name="email"
+                          placeholder="Email"
+                          value={bookingData.email}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                        />
+                      </div>
+      
+                      <div>
+                        <input
+                          type="tel"
+                          name="phone"
+                          placeholder="Phone"
+                          value={bookingData.phone}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                        />
+                      </div>
+      
+                      <div className="sm:col-span-2">
+                        <input
+                          type="date"
+                          name="travelDate"
+                          value={bookingData.travelDate}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[11px] outline-none focus:border-cyan-500"
+                        />
+                      </div>
+      
+                      <div className="sm:col-span-2">
+                        <textarea
+                          rows="2"
+                          name="message"
+                          placeholder="Special Requirements..."
+                          value={bookingData.message}
+                          onChange={handleChange}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[11px] resize-none outline-none focus:border-cyan-500"
+                        ></textarea>
+                      </div>
+      
+                      <div className="sm:col-span-2">
+                        <button
+                          type="submit"
+                          className="w-full h-10 rounded-lg bg-slate-900 hover:bg-cyan-500 text-white text-[10px] font-black uppercase tracking-widest transition-all"
+                        >
+                          Confirm Booking
+                        </button>
+                      </div>
+      
+                    </div>
+                  </form>
+                </div>
+      
+              </div>
             </div>
           </div>
         </div>

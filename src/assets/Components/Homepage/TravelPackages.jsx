@@ -69,13 +69,25 @@ const monthlyData = {
     { id: 203, title: "Manali Adventure: Solang & Rohtang", price: "9,999", oldPrice: "12,500", duration: "4N/5D", dates: "20 Jun", img: "https://images.unsplash.com/photo-1590766940554-634a7ed41450?q=80&w=800" },
     { id: 204, title: "Tirthan Valley: Offbeat Himachal", price: "11,200", oldPrice: "14,000", duration: "4N/5D", dates: "25 Jun", img: "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?q=80&w=800" },
   ],
+  "MAR '27": [
+    { id: 1001, title: "Holi Special: Mathura & Vrindavan Trip", price: "8,999", oldPrice: "10,999", duration: "2N/3D", dates: "12 Mar", img: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=800" },
+    { id: 1002, title: "Rishikesh Rafting & Camping Adventure", price: "6,499", oldPrice: "7,999", duration: "2N/3D", dates: "20 Mar", img: "https://images.unsplash.com/photo-1533550820246-43a4bb4c0716?q=80&w=800" },
+    { id: 1003, title: "Nainital & Mukteshwar Weekend Escape", price: "9,499", oldPrice: "11,500", duration: "2N/3D", dates: "27 Mar", img: "https://images.unsplash.com/photo-1596395819057-e37f55a8510a?q=80&w=800" },
+    { id: 1004, title: "Bir Billing Paragliding & Camping", price: "8,999", oldPrice: "10,999", duration: "2N/3D", dates: "8 Mar", img: "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=800" },
+  ],
+  "APR '27": [
+    { id: 1101, title: "Chopta Tungnath Trek: Spring Edition", price: "12,999", oldPrice: "15,000", duration: "3N/4D", dates: "5 Apr", img: "https://images.unsplash.com/photo-1581791534721-e599df4417f7?q=80&w=800" },
+    { id: 1102, title: "Kerala Backwaters Houseboat Trip", price: "18,499", oldPrice: "21,000", duration: "4N/5D", dates: "15 Apr", img: "https://images.unsplash.com/photo-1605140882731-75d091c941f1?q=80&w=800" },
+    { id: 1103, title: "Darjeeling & Sikkim Blossom Tour", price: "16,999", oldPrice: "19,999", duration: "5N/6D", dates: "22 Apr", img: "https://images.unsplash.com/photo-1590766940554-634a7ed41450?q=80&w=800" },
+    { id: 1104, title: "Hampta Pass Trek: Himachal Adventure", price: "16,499", oldPrice: "19,999", duration: "5N/6D", dates: "28 Apr", img: "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?q=80&w=800" },
+  ],
 };
 
-const dates = ["MAY '26", "JUN '26", "JUL '26", "AUG '26", "SEP '26", "OCT '26", "NOV '26", "DEC '26", "JAN '27", "FEB '27"];
+const dates = ["MAY '26", "JUN '26", "JUL '26", "AUG '26", "SEP '26", "OCT '26", "NOV '26", "DEC '26", "JAN '27", "FEB '27", "MAR '27", "APR '27"];
 
 const TravelPackages = () => {
   const navigate = useNavigate(); 
-  const [selectedDate, setSelectedDate] = useState("AUG '26");
+  const [selectedDate, setSelectedDate] = useState("JUL '26");
   const [swiperRef, setSwiperRef] = useState(null);
 
   const currentIndex = dates.indexOf(selectedDate);

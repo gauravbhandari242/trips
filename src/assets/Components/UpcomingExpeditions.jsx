@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { HiOutlineCalendar, HiOutlineClock } from "react-icons/hi";
+import toast from "react-hot-toast";
 import {
   ChevronDown,
   Sun,
@@ -14,7 +15,10 @@ import {
   Camera,
   Heart,
   ArrowRight,
+  ArrowLeft,
 } from "lucide-react";
+
+const _API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 // ================= DATA =================
 const monthlyData = {
@@ -149,6 +153,62 @@ const UpcomingExpeditions = () => {
   const navigate = useNavigate();
   const [openFaq, setOpenFaq] = useState(null);
 
+  const [selectedTrip, setSelectedTrip] = useState(null);
+  const [selectedMonth, setSelectedMonth] = useState('All');
+  const [showBookingPage, setShowBookingPage] = useState(false);
+  const [bookingData, setBookingData] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    travelDate: "",
+    message: "",
+  });
+  const isSubmitting = useRef(false);
+
+  useEffect(() => {
+    if (showBookingPage) document.body.style.overflow = "hidden";
+    else document.body.style.overflow = "auto";
+    return () => { document.body.style.overflow = "auto"; };
+  }, [showBookingPage]);
+
+  const handleChange = (e) => setBookingData({ ...bookingData, [e.target.name]: e.target.value });
+
+  const handleBooking = async (e) => {
+    e.preventDefault();
+    if (isSubmitting.current) return;
+    if (!bookingData.fullName || !bookingData.email || !bookingData.phone || !bookingData.travelDate) {
+      toast.error("Please fill all required fields");
+      return;
+    }
+    isSubmitting.current = true;
+    try {
+      const response = await fetch(`${_API}/api/bookings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...bookingData,
+          tripName: selectedTrip?.title || selectedTrip?.name,
+          tripPrice: selectedTrip?.price,
+          tripLocation: selectedTrip?.location,
+        }),
+      });
+      let data = {};
+      try { data = await response.json(); } catch (err) {}
+      if (response.ok) {
+        toast.success("Booking Submitted Successfully!");
+        setBookingData({ fullName: "", email: "", phone: "", travelDate: "", message: "" });
+        setShowBookingPage(false);
+        setSelectedTrip(null);
+      } else {
+        toast.error(data.message || "Booking Failed");
+      }
+    } catch (error) {
+      toast.error("Server Error");
+    } finally {
+      isSubmitting.current = false;
+    }
+  };
+
   const handleTripNavigation = (trip) => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const titleLower = trip.title.toLowerCase();
@@ -168,14 +228,63 @@ const UpcomingExpeditions = () => {
     }
   };
 
-  const allTrips = Object.entries(monthlyData).flatMap(([month, trips]) =>
+  const [fetchedTrips, setFetchedTrips] = useState([]);
+
+  useEffect(() => {
+    const fetchUpcomingTrips = async () => {
+      try {
+        const res = await fetch(`${_API}/api/trips`);
+        if (res.ok) {
+          const responseBody = await res.json();
+          if (responseBody.success && Array.isArray(responseBody.data)) {
+            const upcoming = responseBody.data.filter(t => t.category === 'Upcoming');
+            const mapped = upcoming.map(t => {
+              let month = t.month || '';
+              if (!month && t.dates) {
+                const parts = t.dates.split(' ');
+                if (parts.length >= 2) {
+                  month = `${parts[1].toUpperCase()} '26`;
+                }
+              }
+              if (!month) month = 'UPCOMING';
+              return {
+                id: t._id,
+                title: t.title,
+                price: t.price?.toLocaleString('en-IN') || "0",
+                duration: t.duration || "",
+                dates: t.dates || "",
+                img: t.image || t.mainImage || "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800",
+                location: t.location || "",
+                rating: t.rating || "4.8",
+                month,
+              };
+            });
+            setFetchedTrips(mapped);
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching upcoming trips:", err);
+      }
+    };
+    fetchUpcomingTrips();
+  }, []);
+
+  const hardcodedTrips = Object.entries(monthlyData).flatMap(([month, trips]) =>
     trips.map((trip) => ({ ...trip, month }))
   );
+
+  const allTrips = fetchedTrips.length > 0 ? fetchedTrips : hardcodedTrips;
+
+  // Available months for dropdown
+  const availableMonths = ['All', ...Array.from(new Set(allTrips.map(t => t.month))).filter(Boolean)];
+
+  // Filtered trips based on selected month
+  const displayedTrips = selectedMonth === 'All' ? allTrips : allTrips.filter(t => t.month === selectedMonth);
 
   return (
     <div className="min-h-screen bg-[#f8fafc] overflow-x-hidden antialiased select-none">
       
-      {/* ================= HERO SECTION (FIXED HEIGHT FOR 200PX BASE) ================= */}
+      {/* ================= HERO SECTION ================= */}
       <section className="relative h-[240px] sm:h-[450px] md:h-[550px] lg:h-[75vh] flex items-center justify-center overflow-hidden w-full bg-slate-900">
         <video
           autoPlay
@@ -212,7 +321,6 @@ const UpcomingExpeditions = () => {
           </motion.div>
         </div>
         
-        {/* Hidden on smallest frames to prevent overlap with bottom grid */}
         <div 
           className="hidden sm:flex absolute bottom-4 left-1/2 -translate-x-1/2 z-20 animate-bounce cursor-pointer p-2 rounded-full bg-black/10 hover:bg-white/10 backdrop-blur-sm border border-white/10 transition-colors" 
           onClick={() => window.scrollBy({ top: window.innerHeight - 120, behavior: 'smooth' })}
@@ -253,9 +361,32 @@ const UpcomingExpeditions = () => {
 
       {/* ================= TRIP CARDS SECTION ================= */}
       <section className="max-w-7xl mx-auto px-4 pb-16 md:pb-24">
+        
+        {/* Month Filter Dropdown */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+          <div>
+            <h2 className="text-xl md:text-3xl font-black text-slate-900">Upcoming Expeditions</h2>
+            <p className="text-slate-400 text-xs mt-1">{displayedTrips.length} trip{displayedTrips.length !== 1 ? 's' : ''} available</p>
+          </div>
+          <div className="relative">
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="appearance-none bg-white border border-slate-200 text-slate-800 font-bold text-xs rounded-xl px-4 py-2.5 pr-10 shadow-sm focus:outline-none focus:border-cyan-500 transition-all cursor-pointer"
+            >
+              {availableMonths.map((month) => (
+                <option key={month} value={month}>
+                  {month === 'All' ? '📅 All Months' : `🗓 ${month}`}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           <AnimatePresence>
-            {allTrips.map((pkg) => (
+            {displayedTrips.map((pkg) => (
               <motion.div
                 key={pkg.id}
                 layout
@@ -315,13 +446,20 @@ const UpcomingExpeditions = () => {
                     </div>
                   </div>
 
-                  <button 
-                    onClick={() => handleTripNavigation(pkg)}
-                    className="mt-auto w-full bg-cyan-500 hover:bg-slate-900 text-white py-3 rounded-xl md:rounded-2xl font-black text-[11px] md:text-sm uppercase tracking-[0.1em] transition-all duration-300 flex items-center justify-center gap-1.5 active:scale-[0.98]"
-                  >
-                    View Details
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </button>
+                  <div className="mt-auto flex items-center gap-2">
+                    <button 
+                      onClick={() => handleTripNavigation(pkg)}
+                      className="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-800 py-3 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-1 active:scale-[0.98]"
+                    >
+                      Details
+                    </button>
+                    <button 
+                      onClick={() => { setSelectedTrip(pkg); setShowBookingPage(true); }}
+                      className="w-1/2 bg-cyan-500 hover:bg-slate-900 text-white py-3 rounded-xl md:rounded-2xl font-black text-[10px] md:text-xs uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-1 active:scale-[0.98]"
+                    >
+                      Book Now <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -441,6 +579,133 @@ const UpcomingExpeditions = () => {
           </div>
         </div>
       </section>
+
+      {/* BOOKING MODAL */}
+      {showBookingPage && selectedTrip && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto">
+          <div className="min-h-screen flex items-end sm:items-center justify-center p-3">
+            <div className="bg-white w-full max-w-3xl rounded-2xl md:rounded-[28px] overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+              {/* HEADER */}
+              <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      setShowBookingPage(false);
+                      setSelectedTrip(null);
+                    }}
+                    className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                  >
+                    <ArrowLeft size={14} />
+                  </button>
+                  <div>
+                    <h2 className="text-sm font-black text-slate-900">Customize Trip</h2>
+                    <p className="text-[9px] text-slate-400">Quick Booking</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-md bg-cyan-50 text-cyan-600">
+                  {selectedTrip.location}
+                </span>
+              </div>
+
+              {/* BODY */}
+              <div className="p-5 overflow-y-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* LEFT */}
+                <div className="lg:col-span-5 flex flex-col justify-between">
+                  <div>
+                    <div className="h-28 sm:h-40 rounded-xl overflow-hidden shadow-sm">
+                      <img
+                        src={selectedTrip.img}
+                        alt={selectedTrip.title}
+                        className="w-full h-full object-cover animate-fade-in"
+                        onError={(e) => { e.target.onerror = null; e.target.src = 'https://images.unsplash.com/photo-1591267990532-e5bdb659ef71?q=80&w=600'; }}
+                      />
+                    </div>
+                    <div className="mt-3">
+                      <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">{selectedTrip.title}</h1>
+                      <p className="text-[9px] uppercase tracking-[2px] text-cyan-500 font-black mt-1">{selectedTrip.duration}</p>
+                      <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">Book this amazing trip to {selectedTrip.location} starting on {selectedTrip.dates}.</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex-shrink-0">
+                    <span className="text-[9px] uppercase text-slate-400 font-black tracking-wider">Starting Price</span>
+                    <div className="text-xl sm:text-2xl font-black text-[#00bcd4]">₹{selectedTrip.price}</div>
+                  </div>
+                </div>
+
+                {/* RIGHT */}
+                <div className="lg:col-span-7">
+                  <form onSubmit={handleBooking} className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="sm:col-span-2">
+                        <input
+                          type="text"
+                          name="fullName"
+                          placeholder="Full Name"
+                          required
+                          value={bookingData.fullName}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-cyan-500 transition-all focus:ring-2 focus:ring-cyan-50"
+                        />
+                      </div>
+                      <div>
+                        <input
+                          type="email"
+                          name="email"
+                          placeholder="Email Address"
+                          required
+                          value={bookingData.email}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-cyan-500 transition-all focus:ring-2 focus:ring-cyan-50"
+                        />
+                      </div>
+                      <div>
+                        <input
+                          type="tel"
+                          name="phone"
+                          placeholder="Phone Number"
+                          required
+                          value={bookingData.phone}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-cyan-500 transition-all focus:ring-2 focus:ring-cyan-50"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Departure Date</label>
+                        <input
+                          type="date"
+                          name="travelDate"
+                          required
+                          value={bookingData.travelDate}
+                          onChange={handleChange}
+                          className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-cyan-500 transition-all focus:ring-2 focus:ring-cyan-50"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <textarea
+                          rows="2"
+                          name="message"
+                          placeholder="Special Requirements or Customizations..."
+                          value={bookingData.message}
+                          onChange={handleChange}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs resize-none outline-none focus:border-cyan-500 transition-all focus:ring-2 focus:ring-cyan-50"
+                        ></textarea>
+                      </div>
+                      <div className="sm:col-span-2 mt-2">
+                        <button
+                          type="submit"
+                          className="w-full h-11 rounded-xl bg-[#00bcd4] hover:bg-[#00acc1] text-white text-xs font-black uppercase tracking-widest transition-all shadow-md active:scale-98"
+                        >
+                          Confirm Booking
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -56,7 +56,7 @@ const Footer = () => {
   ];
 
   const quickLinks = [
-    { name: "Upcoming Trips", path: "/upcoming" },
+    { name: "Upcoming Trips", path: "/upcoming-expeditions" },
     { name: "International Tours", path: "/international" },
     { name: "Weekend Getaways", path: "/weekendGetawaysPage" },
     { name: "Customized Trips", path: "/customized" },

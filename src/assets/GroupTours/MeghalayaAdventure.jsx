@@ -1,11 +1,9 @@
+const _API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-// Add these to your existing lucide-react imports
-import {
-  CloudRain, MapPin, Calendar, ArrowRight, Star, Leaf, 
-  ChevronRight, Utensils, Flame, Coffee, Heart, ArrowLeft,
-  Droplets, Music, Users // <--- Ye miss ho sakte hain
-} from "lucide-react";
+import { ArrowRight, Star, Heart, Share2, MapPin, Calendar, Clock, Users, Coffee, Camera, Tent, Plane, Bus, CheckCircle2, CloudRain, Leaf, ChevronRight, Utensils, Flame, ArrowLeft, Droplets, Music } from "lucide-react";
+import toast from 'react-hot-toast';
+import { useRazorpay } from '../../hooks/useRazorpay';
 
 
 const MeghalayaAdventure = () => {
@@ -38,6 +36,9 @@ const MeghalayaAdventure = () => {
       message: "",
     });
 
+  const [dbTrips, setDbTrips] = useState([]);
+  const [loadingDb, setLoadingDb] = useState(true);
+
   const isSubmitting = useRef(false);
 
   useEffect(() => {
@@ -55,6 +56,29 @@ const MeghalayaAdventure = () => {
     };
   }, [showBookingPage]);
 
+  // Fetch Meghalaya Packages dynamically from DB
+  useEffect(() => {
+    const getMeghalayaTrips = async () => {
+      setLoadingDb(true);
+      try {
+        const response = await fetch(`${_API}/api/trips`);
+        const result = await response.json();
+        if (result.success) {
+          const meghalayaTrips = result.data.filter(t => 
+            (t.location && t.location.toLowerCase().includes("meghalaya")) ||
+            (t.title && t.title.toLowerCase().includes("meghalaya"))
+          );
+          setDbTrips(meghalayaTrips);
+        }
+      } catch (error) {
+        console.error("Error fetching Meghalaya trips from DB:", error);
+      } finally {
+        setLoadingDb(false);
+      }
+    };
+    getMeghalayaTrips();
+  }, []);
+
   const handleChange = (e) => {
     setBookingData({
       ...bookingData,
@@ -62,96 +86,106 @@ const MeghalayaAdventure = () => {
     });
   };
 
+  const { displayRazorpay } = useRazorpay();
+
   const handleBooking = async (e) => {
     e.preventDefault();
-
     if (isSubmitting.current) return;
 
-    if (
-      !bookingData.fullName ||
-      !bookingData.email ||
-      !bookingData.phone ||
-      !bookingData.travelDate
-    ) {
-      alert(
-        "Please fill all required fields"
-      );
+    if (!bookingData.fullName || !bookingData.email || !bookingData.phone || !bookingData.travelDate) {
+      toast.error("Please fill all required fields");
       return;
     }
 
     isSubmitting.current = true;
 
     try {
-      const response = await fetch(
-        "http://localhost:5000/api/bookings",
-        {
-          method: "POST",
+      const tripPriceValue = parseFloat(selectedTrip.price.replace(/,/g, ''));
+      
+      const orderRes = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/razorpay/create-order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: tripPriceValue })
+      });
+      const orderData = await orderRes.json();
 
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
+      if (!orderData.success) {
+        toast.error("Could not initiate payment");
+        isSubmitting.current = false;
+        return;
+      }
 
-          body: JSON.stringify({
-            ...bookingData,
+      displayRazorpay({
+        amount: orderData.order.amount,
+        currency: orderData.order.currency,
+        order_id: orderData.order.id,
+        description: selectedTrip.name || selectedTrip.title,
+        prefill: {
+          name: bookingData.fullName,
+          email: bookingData.email,
+          contact: bookingData.phone
+        },
+        onSuccess: async (response) => {
+          try {
+            const verifyRes = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/razorpay/verify-payment`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            });
+            const verifyData = await verifyRes.json();
 
-            tripName:
-              selectedTrip.name,
+            if (verifyData.success) {
+              const bookingRes = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/bookings`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  ...bookingData,
+                  tripName: selectedTrip.name || selectedTrip.title,
+                  tripPrice: selectedTrip.price,
+                  tripLocation: selectedTrip.category,
+                  paymentId: verifyData.paymentId,
+                  orderId: verifyData.orderId,
+                  paymentStatus: 'Paid'
+                }),
+              });
 
-            tripPrice:
-              selectedTrip.price,
-
-            tripLocation:
-              selectedTrip.category,
-          }),
+              if (bookingRes.ok) {
+                toast.success("Payment Successful & Booking Confirmed!");
+                setBookingData({ fullName: "", email: "", phone: "", travelDate: "", message: "" });
+                setShowBookingPage(false);
+                setSelectedTrip(null);
+              } else {
+                toast.error("Booking failed to save after payment.");
+              }
+            } else {
+              toast.error("Payment verification failed!");
+            }
+          } catch (err) {
+            toast.error("Verification Error");
+          } finally {
+            isSubmitting.current = false;
+          }
+        },
+        onFailure: (error) => {
+          toast.error(error.description || "Payment Failed");
+          isSubmitting.current = false;
         }
-      );
-
-      let data = {};
-
-      try {
-        data = await response.json();
-      } catch (err) {
-        data = {};
-      }
-
-      if (response.ok) {
-        alert(
-          "Booking Submitted Successfully!"
-        );
-
-        setBookingData({
-          fullName: "",
-          email: "",
-          phone: "",
-          travelDate: "",
-          message: "",
-        });
-
-        setShowBookingPage(false);
-
-        setSelectedTrip(null);
-      } else {
-        alert(
-          data.message ||
-          "Booking Failed"
-        );
-      }
+      });
+      
     } catch (error) {
-      console.log(
-        "Booking Error:",
-        error
-      );
-
-      alert("Server Error");
-    } finally {
+      console.log("Booking Error:", error);
+      toast.error("Server Error");
       isSubmitting.current = false;
     }
   };
 
 
   // --- EXTENDED PACKAGES CARDS DATA ---
-  const packages = [
+  const staticPackages = [
     {
       id: 1,
       title: "Caving & Canyoning Expedition",
@@ -207,6 +241,19 @@ const MeghalayaAdventure = () => {
       rating: 4.9
     }
   ];
+
+  const dbMapped = dbTrips.map((t) => ({
+    id: t._id,
+    title: t.title,
+    duration: t.duration || "Custom",
+    price: t.price?.toLocaleString('en-IN') || "N/A",
+    category: t.category === "Weekend" ? "Adventure" : t.category === "International" ? "Backpacking" : (t.category || "Nature"),
+    img: t.image || t.mainImage || "https://images.unsplash.com/photo-1545562083-a600704fa487?q=80&w=1000",
+    rating: 4.8,
+    description: t.description || "Incredible journey to Meghalaya."
+  }));
+
+  const packages = dbMapped.length > 0 ? dbMapped : staticPackages;
 
   // --- LOCAL FOOD DATA OBJECTS ---
   const foodItems = [
@@ -282,33 +329,33 @@ const MeghalayaAdventure = () => {
       </section>
 
       {/* --- QUICK STATS (ULTRA COMPACT) --- */}
-<div className="max-w-7xl mx-auto px-3 sm:px-6 md:px-12 -mt-8 relative z-30">
-  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 md:px-12 -mt-8 relative z-30">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
 
-    {[
-      { label: "Waterfalls", val: "100+", icon: <Droplets className="w-4 h-4 text-emerald-500" /> },
-      { label: "Bridges", val: "Root", icon: <Leaf className="w-4 h-4 text-emerald-500" /> },
-      { label: "Season", val: "All Year", icon: <CloudRain className="w-4 h-4 text-emerald-500" /> },
-      { label: "Town", val: "Mawlynnong", icon: <MapPin className="w-4 h-4 text-emerald-500" /> }
-    ].map((stat, i) => (
-      <motion.div
-        key={i}
-        whileHover={{ y: -2 }}
-        className="bg-white p-2 sm:p-3 rounded-xl shadow-sm border border-emerald-50 flex flex-col items-center text-center"
-      >
-        <div className="mb-1">{stat.icon}</div>
+          {[
+            { label: "Waterfalls", val: "100+", icon: <Droplets className="w-4 h-4 text-emerald-500" /> },
+            { label: "Bridges", val: "Root", icon: <Leaf className="w-4 h-4 text-emerald-500" /> },
+            { label: "Season", val: "All Year", icon: <CloudRain className="w-4 h-4 text-emerald-500" /> },
+            { label: "Town", val: "Mawlynnong", icon: <MapPin className="w-4 h-4 text-emerald-500" /> }
+          ].map((stat, i) => (
+            <motion.div
+              key={i}
+              whileHover={{ y: -2 }}
+              className="bg-white p-2 sm:p-3 rounded-xl shadow-sm border border-emerald-50 flex flex-col items-center text-center"
+            >
+              <div className="mb-1">{stat.icon}</div>
 
-        <p className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase">
-          {stat.label}
-        </p>
+              <p className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase">
+                {stat.label}
+              </p>
 
-        <p className="text-xs sm:text-sm font-black text-slate-800">
-          {stat.val}
-        </p>
-      </motion.div>
-    ))}
-  </div>
-</div>
+              <p className="text-xs sm:text-sm font-black text-slate-800">
+                {stat.val}
+              </p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
 
       {/* --- CULTURE SECTION --- */}
       <section className="py-20 md:py-32 max-w-7xl mx-auto px-4 md:px-12">
@@ -369,7 +416,7 @@ const MeghalayaAdventure = () => {
               <p className="text-slate-500 max-w-lg font-medium">From hidden waterfalls to deep limestone caves, choose your adventure.</p>
             </div>
             <div className="flex flex-wrap gap-2 p-1 bg-slate-100 rounded-full">
-              {["All", "Adventure", "Nature", "Backpacking"].map((tab) => (
+              {["All", ...new Set(packages.map((pkg) => pkg.category))].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -385,65 +432,72 @@ const MeghalayaAdventure = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <AnimatePresence mode="popLayout">
-              {filteredPackages.map((pkg) => (
-                <motion.div
-                  key={pkg.id}
-                  layout
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  whileHover={{ y: -6 }}
-                  className="group bg-white rounded-[3rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="h-72 overflow-hidden relative">
-                      <img src={pkg.img} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt={pkg.title} />
-                      <div className="absolute top-6 left-6 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl text-[9px] font-black uppercase tracking-widest text-emerald-700 shadow-sm">
-                        {pkg.category}
-                      </div>
-                    </div>
-                    <div className="p-8 pb-2">
-                      <div className="flex justify-between items-center mb-4">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-emerald-500" /> {pkg.duration}
-                        </span>
-                        <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1 rounded-full">
-                          <Star className="w-3 h-3 text-emerald-600 fill-current" />
-                          <span className="text-xs font-black text-emerald-700">{pkg.rating}</span>
+            {loadingDb && dbTrips.length === 0 ? (
+              <div className="col-span-full py-12 flex flex-col items-center justify-center bg-white rounded-3xl border border-slate-100 shadow-sm">
+                <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-3" />
+                <p className="text-slate-500 text-sm font-bold">Checking packages...</p>
+              </div>
+            ) : (
+              <AnimatePresence mode="popLayout">
+                {filteredPackages.map((pkg) => (
+                  <motion.div
+                    key={pkg.id}
+                    layout
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    whileHover={{ y: -6 }}
+                    className="group bg-white rounded-[3rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="h-72 overflow-hidden relative">
+                        <img src={pkg.img} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" alt={pkg.title} />
+                        <div className="absolute top-6 left-6 bg-white/90 backdrop-blur-md px-4 py-2 rounded-2xl text-[9px] font-black uppercase tracking-widest text-emerald-700 shadow-sm">
+                          {pkg.category}
                         </div>
                       </div>
-                      <h3 className="text-xl font-black text-slate-900 mb-4 leading-tight group-hover:text-emerald-600 transition-colors line-clamp-2 min-h-[3.5rem]">
-                        {pkg.title}
-                      </h3>
-                    </div>
-                  </div>
-
-                  <div className="p-8 pt-0">
-                    <div className="flex items-center justify-between pt-5 border-t border-slate-100">
-                      <div>
-                        <p className="text-[9px] text-slate-400 font-black uppercase tracking-tighter">Per Person Cost</p>
-                        <p className="text-2xl font-black text-slate-900 tracking-tighter">₹{pkg.price}</p>
+                      <div className="p-8 pb-2">
+                        <div className="flex justify-between items-center mb-4">
+                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] flex items-center gap-2">
+                            <Calendar className="w-4 h-4 text-emerald-500" /> {pkg.duration}
+                          </span>
+                          <div className="flex items-center gap-1.5 bg-emerald-50 px-3 py-1 rounded-full">
+                            <Star className="w-3 h-3 text-emerald-600 fill-current" />
+                            <span className="text-xs font-black text-emerald-700">{pkg.rating}</span>
+                          </div>
+                        </div>
+                        <h3 className="text-xl font-black text-slate-900 mb-4 leading-tight group-hover:text-emerald-600 transition-colors line-clamp-2 min-h-[3.5rem]">
+                          {pkg.title}
+                        </h3>
                       </div>
-                      <button
-                        onClick={() => {
-                          setSelectedTrip({
-                            ...pkg,
-                            image: pkg.img,
-                            details: pkg.description || pkg.title,
-                          });
-                          setShowBookingPage(true);
-                        }}
-                        className="bg-sky-800 hover:bg-emerald-600 text-white p-2.5 md:p-3 rounded-xl transition-all shadow-md"
-                      >
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-
                     </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+
+                    <div className="p-8 pt-0">
+                      <div className="flex items-center justify-between pt-5 border-t border-slate-100">
+                        <div>
+                          <p className="text-[9px] text-slate-400 font-black uppercase tracking-tighter">Per Person Cost</p>
+                          <p className="text-2xl font-black text-slate-900 tracking-tighter">₹{pkg.price}</p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setSelectedTrip({
+                              ...pkg,
+                              image: pkg.img,
+                              details: pkg.description || pkg.title,
+                            });
+                            setShowBookingPage(true);
+                          }}
+                          className="bg-sky-800 hover:bg-emerald-600 text-white p-2.5 md:p-3 rounded-xl transition-all shadow-md"
+                        >
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            )}
           </div>
         </div>
       </section>
@@ -596,12 +650,12 @@ const MeghalayaAdventure = () => {
                 </div>
 
                 <div className="mt-4">
-                  <h1 className="text-2xl font-black text-slate-900">
-                    {selectedTrip.name}
+                  <h1 className="text-lg sm:text-2xl font-black text-slate-900 leading-tight">
+                    {selectedTrip.name || selectedTrip.title}
                   </h1>
 
                   <p className="uppercase tracking-widest text-emerald-600 text-[10px] font-black mt-1">
-                    {selectedTrip.days}
+                    {selectedTrip.duration}
                   </p>
 
                   <p className="text-slate-500 text-sm mt-3 leading-relaxed">

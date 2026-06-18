@@ -16,6 +16,14 @@ import CustomizedTrips from "./assets/page/CustomizedTrips";
 import Contact from "./assets/Components/Homepage/Contact";
 import TripsPage from "./assets/Components/TripsPage.jsx";
 import FloatingContact from "./assets/Components/FloatingContact";
+import Admin from "./assets/Components/AdminDashboard/Admin.jsx";
+import Login from "./assets/Components/AdminDashboard/Login.jsx";
+import Signup from "./assets/Components/AdminDashboard/Signup.jsx";
+import SuperAdmin from "./assets/Components/AdminDashboard/superadmin.jsx";
+import { Navigate } from "react-router-dom";
+import { Toaster } from 'react-hot-toast';
+import ScrollToTopButton from "./assets/Components/ScrollToTopButton";
+import UserProfile from "./assets/Components/UserProfile.jsx";
 
 
 
@@ -54,10 +62,12 @@ function App() {
     window.scrollTo(0, 0);
   }, [pathname]); 
 
+  const isAdminRoute = pathname.toLowerCase().startsWith('/admin') || pathname.toLowerCase().startsWith('/superadmin') || pathname.toLowerCase() === '/profile';
+
   return (
     <>
-      <Navbar />
-      <main className="min-h-screen">
+      {!isAdminRoute && <Navbar />}
+      <main className={isAdminRoute ? "" : "min-h-screen"}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/tripsPage" element={<TripsPage />} />
@@ -99,14 +109,22 @@ function App() {
           <Route path="/explore" element={<Explore />} />
 
 
-          
+          {/* Admin Routes */}
+          <Route path="/admin" element={<Navigate to="/admin/login" replace />} />
+          <Route path="/admin/login" element={<Login />} />
+          <Route path="/admin/signup" element={<Signup />} />
+          <Route path="/admin/dashboard" element={<Admin />} />
+          <Route path="/superadmin" element={<SuperAdmin />} />
+          <Route path="/profile" element={<UserProfile />} />
 
 
 
         </Routes>
       </main>
-      <FloatingContact />
-      <Footer />
+      {!isAdminRoute && <ScrollToTopButton />}
+      {!isAdminRoute && <FloatingContact />}
+      {!isAdminRoute && <Footer />}
+      <Toaster position="top-center" reverseOrder={false} toastOptions={{ className: 'text-sm font-bold shadow-2xl rounded-2xl' }} />
     </>
   );
 }
