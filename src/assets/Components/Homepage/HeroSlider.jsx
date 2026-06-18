@@ -65,7 +65,6 @@ const HeroSlider = () => {
           }
         }
       } catch (err) {
-        // Silently fall back to static slides
         console.log("Using static banner slides.");
       }
     };
@@ -106,19 +105,19 @@ const HeroSlider = () => {
   };
 
   return (
-    <div className="relative w-[90%] md:w-[85%] mx-auto sm:mt-5">
+    <div className="relative w-[95%] sm:w-[90%] md:w-[85%] mx-auto mt-3 sm:mt-5">
       {/* HORIZONTAL SLIDER */}
       <div
         ref={scrollRef}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="flex overflow-x-hidden scroll-smooth rounded-3xl shadow-xl"
+        className="flex overflow-x-hidden scroll-smooth rounded-2xl sm:rounded-3xl shadow-xl"
       >
         {slides.map((slide) => (
           <div
             key={slide.id}
-            className="relative min-w-full h-[220px] sm:h-[380px] lg:h-[340px] overflow-hidden flex-shrink-0"
+            className="relative min-w-full h-[200px] xs:h-[240px] sm:h-[360px] md:h-[380px] lg:h-[420px] xl:h-[460px] overflow-hidden flex-shrink-0"
           >
             {/* IMAGE */}
             <img
@@ -128,37 +127,37 @@ const HeroSlider = () => {
             />
 
             {/* OVERLAY */}
-            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-black/85 via-black/40 to-transparent flex flex-col justify-center px-5 sm:px-12 lg:px-16 py-4">
-              <div className="max-w-xl">
-                {/* TOP TEXT */}
-                <p className="text-[#00bcd4] font-black tracking-widest uppercase text-[10px] sm:text-xs lg:text-sm mb-0.5 sm:mb-1.5">
+            <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-black/90 via-black/50 to-transparent flex flex-col justify-end sm:justify-center px-4 sm:px-10 lg:px-16 pb-10 sm:pb-0 py-0 sm:py-4">
+              <div className="max-w-xs sm:max-w-md lg:max-w-xl">
+                {/* DESC */}
+                <p className="text-[#00bcd4] font-black tracking-widest uppercase text-[9px] sm:text-xs lg:text-sm mb-0.5 sm:mb-1.5">
                   {slide.desc}
                 </p>
 
                 {/* TITLE */}
-                <h1 className="text-3xl sm:text-6xl lg:text-7xl font-black text-white tracking-tight leading-none uppercase">
+                <h1 className="text-2xl xs:text-3xl sm:text-5xl lg:text-6xl xl:text-7xl font-black text-white tracking-tight leading-none uppercase">
                   {slide.title}
                 </h1>
 
                 {/* SUBTITLE */}
                 {slide.subtitle && (
-                  <h2 className="text-xl sm:text-4xl lg:text-5xl font-light text-white/90 italic tracking-wide font-serif -mt-0.5 sm:mt-1 mb-3 sm:mb-6">
+                  <h2 className="text-base xs:text-xl sm:text-3xl lg:text-4xl xl:text-5xl font-light text-white/90 italic tracking-wide font-serif mt-0.5 sm:mt-1 mb-2 sm:mb-5">
                     {slide.subtitle}
                   </h2>
                 )}
 
-                {/* PRICE BOX - only show if price exists */}
+                {/* PRICE BOX */}
                 {slide.price && (
-                  <div className="bg-black/40 backdrop-blur-md border-l-[4px] sm:border-l-[6px] border-[#ffeb3b] pl-3 sm:pl-4 pr-5 sm:pr-6 py-1.5 sm:py-2 rounded-r-xl inline-block">
-                    <p className="text-white/60 text-[9px] sm:text-xs font-bold uppercase tracking-wider mb-0.5">
+                  <div className="bg-black/40 backdrop-blur-md border-l-[3px] sm:border-l-[5px] border-[#ffeb3b] pl-2.5 sm:pl-4 pr-4 sm:pr-6 py-1 sm:py-2 rounded-r-xl inline-block">
+                    <p className="text-white/60 text-[8px] sm:text-xs font-bold uppercase tracking-wider mb-0.5">
                       Starting Price
                     </p>
-                    <div className="flex items-baseline gap-2 sm:gap-3">
-                      <p className="text-lg sm:text-3xl lg:text-4xl font-black text-[#ffeb3b] tracking-tight">
+                    <div className="flex items-baseline gap-1.5 sm:gap-3">
+                      <p className="text-sm xs:text-base sm:text-2xl lg:text-3xl font-black text-[#ffeb3b] tracking-tight">
                         {slide.price}
                       </p>
                       {slide.days && (
-                        <p className="text-white/80 font-bold text-xs sm:text-base tracking-wide">
+                        <p className="text-white/80 font-bold text-[10px] sm:text-sm tracking-wide">
                           | {slide.days}
                         </p>
                       )}
@@ -166,9 +165,9 @@ const HeroSlider = () => {
                   </div>
                 )}
 
-                {/* CTA Button for banner link */}
+                {/* CTA BUTTON */}
                 {slide.link && (
-                  <div className="mt-4">
+                  <div className="mt-2.5 sm:mt-4">
                     <button
                       onClick={() => {
                         if (slide.link.startsWith("http")) {
@@ -177,7 +176,7 @@ const HeroSlider = () => {
                           navigate(slide.link);
                         }
                       }}
-                      className="inline-block bg-[#00bcd4] hover:bg-[#0097a7] text-white text-[10px] sm:text-xs font-black uppercase tracking-widest px-5 py-2.5 rounded-xl transition-all shadow-lg"
+                      className="inline-block bg-[#00bcd4] hover:bg-[#0097a7] active:scale-95 text-white text-[9px] sm:text-xs font-black uppercase tracking-widest px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl transition-all shadow-lg"
                     >
                       Explore Now →
                     </button>
@@ -189,30 +188,34 @@ const HeroSlider = () => {
         ))}
       </div>
 
-      {/* LEFT BUTTON */}
+      {/* LEFT BUTTON — hidden on xs, small on sm, normal on md+ */}
       <button
         onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black/30 hover:bg-white text-white hover:text-black backdrop-blur-sm rounded-full hidden sm:flex items-center justify-center transition-all duration-300 border border-white/20"
+        className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-10 sm:h-10 bg-black/40 hover:bg-white text-white hover:text-black backdrop-blur-sm rounded-full flex items-center justify-center transition-all duration-300 border border-white/20 shadow-md"
       >
-        <HiChevronLeft size={24} />
+        <HiChevronLeft size={18} className="sm:hidden" />
+        <HiChevronLeft size={24} className="hidden sm:block" />
       </button>
 
       {/* RIGHT BUTTON */}
       <button
         onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-[#00bcd4] hover:bg-[#0097a7] text-white rounded-full hidden sm:flex items-center justify-center shadow-lg transition-all duration-300"
+        className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-10 sm:h-10 bg-[#00bcd4] hover:bg-[#0097a7] text-white rounded-full flex items-center justify-center shadow-lg transition-all duration-300"
       >
-        <HiChevronRight size={24} />
+        <HiChevronRight size={18} className="sm:hidden" />
+        <HiChevronRight size={24} className="hidden sm:block" />
       </button>
 
       {/* INDICATORS */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20">
+      <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-20">
         {slides.map((_, i) => (
           <button
             key={i}
             onClick={() => scrollToSlide(i)}
-            className={`h-1.5 rounded-full transition-all duration-500 ${
-              i === current ? "w-8 bg-[#00bcd4]" : "w-2 bg-white/40 hover:bg-white"
+            className={`h-1 sm:h-1.5 rounded-full transition-all duration-500 ${
+              i === current
+                ? "w-5 sm:w-8 bg-[#00bcd4]"
+                : "w-1.5 sm:w-2 bg-white/50 hover:bg-white"
             }`}
           />
         ))}
